@@ -5,6 +5,8 @@
 - 1台の端末を回して遊ぶモード
 - 部屋コードで集まるオンラインモード（PeerJSによるブラウザ同士の直接通信）
 
-`index.html` を開くだけで動きます。イラストの差し替え方は [images/README.md](images/README.md) を見てください。
+遊ぶ: https://hakon-857.github.io/onenight-jinro/
+
+手元で動かすときは、`images` フォルダも一緒に置いて `index.html` を開きます。画像の構成は [images/README.md](images/README.md) を見てください。
 
 役職とルールは https://jinro-home.com/roles を参考にしています。
