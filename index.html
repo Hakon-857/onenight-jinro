@@ -8,7 +8,7 @@
 <meta property="og:description" content="ブラウザで遊べるワンナイト人狼。3〜12人、19役職。部屋コードで集まってオンラインでも遊べます。">
 <meta property="og:image" content="https://hakon-857.github.io/onenight-jinro/images/og.jpg">
 <meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
 /* 夜の基調: カード裏面の藍と金 / 昼(body.day): 村人カードの朝焼け */
 :root{color-scheme:dark;--bg:#12142b;--veil:#0f1127b8;--panel:#171a36f0;--field:#0c0e20;--ink:#f7efdc;--soft:#c9c0d3;--gold:#d3ad62;--gold2:#d3ad6266;--sel:#f3dfae;--selink:#2a1830;--warn:#ffc98a;
@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .info,.setup section{background:var(--panel);border:1px solid var(--gold);box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--gold2);padding:18px 20px;width:100%;text-align:left}
 .info p+p{margin-top:6px}.info h3{margin-bottom:4px}.info b{font-weight:700}
 /* 役職カード（画像は枠と名前つき 534×874） */
-.card{position:relative;width:100%;aspect-ratio:534/874;overflow:hidden;color:#fff6e6;background:var(--c);display:block;box-shadow:0 6px 18px #0007}
+.card{position:relative;width:100%;aspect-ratio:var(--ar,534/874);overflow:hidden;color:#fff6e6;background:var(--c);display:block;box-shadow:0 6px 18px #0007}
 .card.big{width:min(272px,68vw);box-shadow:0 14px 40px #000a}
 .card .glyph{position:absolute;inset:0 0 12%;display:grid;place-items:center;font:700 48px "Noto Serif JP",serif}
 .card.big .glyph{font-size:104px}
@@ -97,26 +97,71 @@ details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:l
 .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px 26px;padding-top:8px}.book>div{display:grid;grid-template-columns:78px 1fr;gap:14px;align-items:start}.book p{line-height:1.6;font-size:15px}
 #book[open],#memo[open]{background:var(--panel);padding:6px 18px 20px}
 </style>
+<style>
+/* ---- 絵柄の選択欄 ---- */
+.stylebox{display:grid;gap:12px;margin-bottom:22px}
+.themes{display:grid;gap:12px;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.themes button{display:flex;align-items:center;gap:16px;text-align:left;padding:12px 16px}
+.themes .two{display:flex;flex:none}.themes img{display:block;width:52px;height:86px;object-fit:cover}.themes img+img{margin-left:-14px}
+.themes b,.themes small{display:block}.themes small{font-size:14px}
+.themes button[aria-pressed=true]{background:var(--sel);color:var(--selink);outline:3px solid var(--gold);outline-offset:2px}
+.themes button[aria-pressed=true] b::after{content:"（選択中）";font-size:14px;display:inline-block}
+/* ---- テーマ: ポップコミック（カードの帯の黒・シアン・ピンク・黄） ---- */
+body.pop{--ar:524/876;--bg:#0d0d14;--veil:#0d0d1499;--panel:#14141f;--field:#07070c;--ink:#fff;--soft:#c4c4d6;--gold:#37efe4;--gold2:#37efe466;--sel:#37efe4;--selink:#0d0d14;--warn:#ffd52e;--vil:#37efe4;--wolf:#ff1f86;--third:#ffd52e}
+body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d14;--soft:#4a4a5c;--gold:#0d0d14;--gold2:#0d0d1440;--sel:#0d0d14;--selink:#37efe4;--warn:#b8004f}
+.pop h1,.pop h2,.pop h3,.pop #clock,.pop .people .r,.pop .card .glyph{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;font-weight:900}
+.pop button{border-width:2px;border-radius:0;font-weight:700}
+.pop button.main{border:0;color:#0d0d14;font-weight:700;padding:13px 40px;box-shadow:none;background:linear-gradient(105deg,transparent 12px,#ff1f86 13px calc(100% - 13px),transparent calc(100% - 12px))}
+.pop button.main:hover:not(:disabled){box-shadow:none;background:linear-gradient(105deg,transparent 12px,#ff6bb0 13px calc(100% - 13px),transparent calc(100% - 12px))}
+.pop .info,.pop .setup section,.pop .bar{border:0;border-top:5px solid var(--gold);box-shadow:6px 6px 0 #ff1f86;border-radius:0}
+.pop .bar{box-shadow:none;background:var(--panel)}
+.pop.day .info{border:3px solid #0d0d14;box-shadow:6px 6px 0 #0d0d14}
+.pop .mid>h1::after{content:"";height:12px;padding:0;width:150px;margin-inline:auto;background:linear-gradient(105deg,transparent 6px,#ff1f86 7px 98px,transparent 99px 106px,#ff1f86 107px 116px,transparent 117px 124px,var(--gold) 125px 130px,transparent 131px)}
+.pop .lead h1{transform:skewX(-7deg);text-shadow:4px 4px 0 #ff1f86;letter-spacing:.01em}
+.pop .card{color:#0d0d14}.pop .card>b{background:#0d0d14;color:#fff}.pop .card.back{--c:#0d0d14;color:#ff1f86}
+.pop .name input,.pop .field input,.pop select{border-width:2px;border-radius:0}
+.pop .choices button[aria-pressed=true]{box-shadow:none}
+.pop .team{border:0;color:#fff;padding:9px 14px 9px 74px;background:linear-gradient(105deg,var(--t) 46px,#14141f 47px 53px,var(--t) 54px 60px,#0d0d14 61px)}
+.pop .track{border:0;height:16px;background:#2a2a3a}.pop .track i{background:#ff1f86}
+.pop .people li{border:2px solid var(--gold2)}.pop .people .won{border:3px solid #0d0d14;border-color:var(--gold);box-shadow:6px 6px 0 #ff1f86}
+.pop label.opt input{accent-color:#ff1f86}
+body.pop #zoom{background:#14141f;color:#fff;border:0;border-top:5px solid #37efe4;box-shadow:8px 8px 0 #ff1f86;--soft:#c4c4d6;--gold:#37efe4;--panel:#14141f;--sel:#37efe4}
+body.pop #zoom::backdrop{background:#07070ce0}
+</style>
 <script>
 /* ============================================================
-   ★ 画像の設定 ★
-   カード   images/cards/役職id.webp（534×874）と images/thumbs/（一覧用の縮小版 267×437）
-            idは下のROLES。裏面は back
-   場面背景 images/scenes/ の画像名を下のSCENESに書く。wide=横長画面用 tall=縦長画面用
-            （どちらか1枚しかないときは同じ名前を書けばOK）
+   ★ 絵柄テーマの設定 ★
+   画像は images/テーマ名/ に置く
+     cards/役職id.webp   大きく表示するカード（枠と名前つき）
+     thumbs/役職id.webp  一覧用の縮小版（横 約260px）
+     scenes/             場面ごとの背景。wide=横長画面用 tall=縦長画面用
+   役職idは下のROLES。カード裏面は back
+   テーマを増やすときは、THEMESに足して、CSSに body.テーマ名 の配色を書く。
    画像が読めないときは、文字だけの仮カードになります。
    ============================================================ */
 const USE_IMAGES = true;
 const IMAGE_DIR  = 'images/';
 const IMAGE_EXT  = '.webp';
-const SCENES = {
-  title:       {wide:'title.webp',        tall:'title.webp'},         // 準備・ロビー
-  night:       {wide:'night.webp',        tall:'night.webp'},         // 夜の行動
-  day:         {wide:'day.webp',          tall:'day.webp'},           // 朝・議論
-  vote:        {wide:'vote.webp',         tall:'vote.webp'},          // 投票・処刑・道連れ
-  result_vil:  {wide:'result_vil.webp',   tall:'result_vil.webp'},    // 村人陣営の勝ち
-  result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf.webp'},   // 人狼陣営の勝ち
-  result_third:{wide:'result_third.webp', tall:'result_third.webp'},  // 第3陣営などの勝ち
+/* title=準備・ロビー night=夜 day=議論 vote=投票・処刑・道連れ result_*=結果 */
+const THEMES = {
+  tarot: {name:'幻想タロット', note:'藍と金の、静かな夜', scenes:{
+    title:       {wide:'title.webp',        tall:'title.webp'},
+    night:       {wide:'night.webp',        tall:'night.webp'},
+    day:         {wide:'day.webp',          tall:'day.webp'},
+    vote:        {wide:'vote.webp',         tall:'vote.webp'},
+    result_vil:  {wide:'result_vil.webp',   tall:'result_vil.webp'},
+    result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf.webp'},
+    result_third:{wide:'result_third.webp', tall:'result_third.webp'},
+  }},
+  pop: {name:'ポップコミック', note:'黒とネオンの、騒がしい夜', scenes:{
+    title:       {wide:'title.webp',        tall:'title-tall.webp'},
+    night:       {wide:'night.webp',        tall:'night-tall.webp'},
+    day:         {wide:'day.webp',          tall:'day-tall.webp'},
+    vote:        {wide:'vote.webp',         tall:'vote-tall.webp'},
+    result_vil:  {wide:'result_vil.webp',   tall:'result_vil-tall.webp'},
+    result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf-tall.webp'},
+    result_third:{wide:'result_third.webp', tall:'result_third-tall.webp'},
+  }},
 };
 const LIGHT_SCENES = ['day','result_vil'];                            // 明るい配色にする場面
 
@@ -426,7 +471,8 @@ setInterval(()=>{                                               // 生存確認
 const send = (a,v)=>isHost()?hostDo(0,a,v):N.conn?.open&&N.conn.send({t:'do',a,v});
 
 /* ============ 部品 ============ */
-const img = (id,big)=>USE_IMAGES?`<img src="${IMAGE_DIR}${big?'cards':'thumbs'}/${id+IMAGE_EXT}" alt="" decoding="sync" onerror="this.remove()">`:'';
+const themeId = ()=>Object.hasOwn(THEMES,C.theme)?C.theme:'tarot';
+const img = (id,big,th)=>USE_IMAGES?`<img src="${IMAGE_DIR}${th||themeId()}/${big?'cards':'thumbs'}/${id+IMAGE_EXT}" alt="" decoding="sync" onerror="this.remove()">`:'';
 function card(id, cls=''){
   const big=cls.includes('big');
   if(id==='back') return `<div class="card back ${cls}"><div class="glyph"><span>？</span></div>${img('back',big)}</div>`;
@@ -445,6 +491,7 @@ function zoom(id){
 $('#zoom').addEventListener('click',e=>{if(e.target.id==='zoom'||e.target.id==='zoom-x')$('#zoom').close()});
 const btn = (a,label,cls='',extra='')=>`<button type="button" id="b-${a}" data-a="${a}" class="${cls}" ${extra}>${label}</button>`;
 const choice = (v,label)=>`<button type="button" id="c-${v}" data-a="pick" data-v="${v}" aria-pressed="${String(pick)===String(v)}">${label}</button>`;
+const themePick = ()=>`<div class="themes" role="group" aria-label="絵柄">${Object.entries(THEMES).map(([k,t])=>`<button type="button" id="t-${k}" data-a="theme" data-v="${k}" aria-pressed="${k===themeId()}"><span class="two">${img('werewolf',0,k)}${img('seer',0,k)}</span><span><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>`;
 const pickers = i=>others(i).map(j=>choice(j,name(j))).join('');
 const recipe = ()=>ROLES.filter(r=>C.roles[r.id]).map(r=>`${r.name}${C.roles[r.id]>1?'×'+(+C.roles[r.id]):''}`).join('、');
 const book = only=>`<details id="book"><summary>役職の説明を見る</summary><div class="book">${ROLES.filter(r=>!only||C.roles[r.id]).map(r=>`<div>${zoomCard(r.id)}<div><h3>${r.name}</h3><p class="small soft">${TEAM[r.team]}</p><p>${r.text}</p></div></div>`).join('')}</div></details>`;
@@ -475,6 +522,7 @@ function vSetup(){
   return `${on?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">オンラインの部屋</h1><p>メンバーがそろったら、配役を決めて始めよう。部屋主はこの画面を閉じないでね。</p></div>`
   :`<div class="hero"><div class="lead"><h1 tabindex="-1">ワンナイト<br>人狼</h1><p>たった一夜。月が沈むまでに、村にひそむ狼を見つけ出せ。</p><div class="row" style="justify-content:inherit">${btn('online','オンラインで遊ぶ','main')}</div><p class="small soft">下の設定からは、1台の端末を回して遊べます。</p></div>
   <div class="fan" aria-hidden="true">${['redhood','seer','werewolf','thief','bigwolf'].map((x,i)=>card(x).replace('style="',`style="--i:${i-2};`)).join('')}</div></div>`}
+  <section class="info stylebox"><h2>絵柄</h2>${on?'<p class="small soft">ここで選んだ絵柄が、参加者全員の画面に反映されます。</p>':''}${themePick()}</section>
   <div class="setup"><section><h2>メンバー ${n}人</h2>${members}
   <h2 style="margin-top:16px">ルール設定</h2>
   <label class="opt">議論の時間<select id="o-minutes" data-o="minutes">${[1,2,3,4,5,7,10].map(m=>`<option value="${m}" ${m===C.minutes?'selected':''}>${m}分</option>`).join('')}</select></label>
@@ -492,11 +540,11 @@ const vEntry = ()=>`<div class="stack mid"><h1 tabindex="-1">オンラインで�
   ${entry.error?`<div class="info" role="alert"><p class="warn">${esc(entry.error)}</p></div>`:''}
   <label class="field">あなたの名前<input id="e-name" data-e="name" maxlength="12" autocomplete="off" value="${esc(entry.name)}"></label>
   <div class="info stack"><h2>部屋に入る</h2><label class="field">部屋コード（6文字）<input id="e-code" data-e="code" maxlength="6" autocapitalize="none" autocomplete="off" spellcheck="false" value="${esc(entry.code)}"></label>${btn('join','この部屋に入る','main')}</div>
-  <div class="info stack"><h2>部屋を作る</h2><p>あなたが部屋主になって、コードを友達に送ります。</p>${btn('create','新しい部屋を作る','main')}</div>${btn('back','戻る')}</div>`;
+  <div class="info stack"><h2>部屋を作る</h2><p>あなたが部屋主になって、コードを友達に送ります。絵柄は部屋を作ったあとでも変えられます。</p>${themePick()}${btn('create','新しい部屋を作る','main')}</div>${btn('back','戻る')}</div>`;
 const vStatus = ()=>`<div class="stack mid"><h1 tabindex="-1">${esc(N.status)}</h1><p>部屋コード <b>${esc(N.code)}</b></p>${card('back','big')}${btn('leave','やめる')}</div>`;
 const vLobby = ()=>`<div class="stack mid"><h1 tabindex="-1">部屋に入りました</h1><p>部屋主がゲームを始めるのを待っています。</p>
   <div class="info"><h3>メンバー ${C.names.length}人</h3>${C.names.map((_,i)=>`<p>${name(i)}${i===0?'（部屋主）':i===N.me?'（あなた）':''}</p>`).join('')}</div>
-  <div class="info"><h3>予定の役職</h3><p>${recipe()}</p></div>${book(true)}${btn('leave','部屋を出る')}</div>`;
+  <div class="info"><h3>予定の役職</h3><p>${recipe()}</p></div><p class="soft small">絵柄：${THEMES[themeId()].name}</p>${book(true)}${btn('leave','部屋を出る')}</div>`;
 
 function gate(i,what){return `<div class="stack mid"><h1 tabindex="-1">${name(i)}さんの番</h1><p>${name(i)}さんに端末を渡してください。ほかの人は画面を見ないでね。</p>${card('back','big')}${btn('open',what,'main')}<p class="soft small">${G.turn+1} / ${C.names.length}人目</p></div>`}
 function vNight(){
@@ -557,10 +605,11 @@ const VIEW = {night:vNight,day:vDay,vote:vVote,open:vOpen,pick:vPick,result:vRes
 let sceneNow='';
 const tallView = matchMedia('(max-aspect-ratio:1/1)');
 function setScene(id){
-  document.body.classList.toggle('day',LIGHT_SCENES.includes(id));
-  const f=USE_IMAGES?SCENES[id][tallView.matches?'tall':'wide']:''; if(f===sceneNow) return; sceneNow=f;
+  const th=themeId();
+  document.body.className=th+(LIGHT_SCENES.includes(id)?' day':'');
+  const f=USE_IMAGES?`${IMAGE_DIR}${th}/scenes/${THEMES[th].scenes[id][tallView.matches?'tall':'wide']}`:''; if(f===sceneNow) return; sceneNow=f;
   const box=$('#scene'), old=[...box.children], d=document.createElement('div');
-  if(f) d.style.backgroundImage=`url("${IMAGE_DIR}scenes/${f}")`;
+  if(f) d.style.backgroundImage=`url("${f}")`;
   box.append(d); setTimeout(()=>old.forEach(x=>x.remove()),900);
 }
 tallView.addEventListener('change',()=>render());
@@ -613,6 +662,7 @@ const HOST = {...SETUP,
 app.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]'); if(!b||b.disabled) return; const a=b.dataset.a, v=b.dataset.v;
   if(a==='zoom') return zoom(v);
+  if(a==='theme'){if(!Object.hasOwn(THEMES,v)||N&&!isHost()||G) return; C.theme=v; saveC(); return N?sync():render()}
   if(a==='pick'){pick=/^-?\d+$/.test(v)?+v:v;return render()}
   if(a==='create'||a==='join'){store('localStorage','onw-name',entry.name);return a==='create'?host():join()}
   if(a==='leave'){if(isHost()){N.players.forEach(p=>kill(p,0));const n=N,p=n.peer;n.peer=null;setTimeout(()=>p?.destroy(),800)}return leave('')}
