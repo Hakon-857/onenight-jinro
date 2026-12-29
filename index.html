@@ -276,7 +276,7 @@ const LONG = {
  rich:'最後まで生き残ると、勝った人たちの勝利点が2倍になる。',
  lover:'2人1組。お互いが誰かを知っている。',
  fated:'2人1組。お互いを知っている。片方が命を落とすと、もう1人も次の朝に後を追う。',
- baker:'生きているあいだ、毎朝みんなにパンが届く。ときどき特別なパンのイベントが起きる。',
+ baker:'生きているあいだ、毎朝おいしいパンを焼いたことがみんなに知らされる。パン屋が全員いなくなると、それも知らされる。',
  mayor:'昼の投票が2票分になる。',
  werewolf:'毎晩、仲間と1人を選んで襲う。人狼の数が人間の数に追いついたら勝ち。',
  bigwolf:'人狼の仲間。占われても「人狼ではない」と出る。',
@@ -292,7 +292,7 @@ const LONG = {
 /* ワンナイトと陣営が変わる役職。カードの帯の色が違う画像（id_long）を使う */
 const LONG_TEAM = {vampire:'third', killer:'wolf'};
 /* 1枚までの役職と、2枚組の役職 */
-const LONG_ONE = ['thief','greatmedium','baker'], LONG_PAIR = ['lover','fated'];
+const LONG_ONE = ['thief','greatmedium'], LONG_PAIR = ['lover','fated'];
 /* 普通の人狼のおまかせ配役（人数ごと） */
 function longSet(n,rich){
   const a=['seer'], add=(r,ok,k=1)=>{if(ok)for(;k--;)a.push(r)}, w=n<7?1:n<12?2:3;
@@ -361,12 +361,12 @@ const store = (st,k,v)=>{try{window[st].setItem(k,JSON.stringify(v))}catch{}};
 const tally = list=>{const c={};list.forEach(r=>c[r]=(c[r]||0)+1);return c};
 
 let base = {names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'], roles:tally(PRESETS.basic.slice(0,6)), minutes:3, disguise:true, martyr:false, show:'now', auto:false,
-  mode:'one', lroles:null, secret:false, firstSeer:'random', firstKill:false, reguard:false, ghost:false, bakery:true, reduce:false, vstyle:'same', tie:'none', pt:{vil:10,wolf:15,third:20,live:1,first:3}, ...load('localStorage','onw-config')};
+  mode:'one', lroles:null, secret:false, firstSeer:'random', firstKill:false, reguard:false, ghost:false, reduce:false, vstyle:'same', tie:'none', pt:{vil:10,wolf:15,third:20,live:1,first:3}, ...load('localStorage','onw-config')};
 if(JSON.stringify(base.pt)==='{"vil":10,"wolf":15,"third":20,"live":1,"first":5}') base.pt.first=3;      // 旧バージョンの初期値を本家に合わせる
 if(base.lroles) base.lroles=Object.fromEntries(Object.entries(base.lroles).map(([k,v])=>[{mason:'lover',fox:'batvamp'}[k]||k,v]).filter(([k])=>LONG[k]));   // 旧バージョンの配役を引き継ぐ
 let C = base;                                  // 今の設定
 let G = load('sessionStorage','onw-game');     // 画面に出すゲーム状態。nullなら準備画面
-if(G?.mode==='long'&&G.v!==3) G=null;          // 旧バージョンの途中のゲームは破棄
+if(G?.mode==='long'&&G.v!==4) G=null;          // 旧バージョンの途中のゲームは破棄
 let N = null;                                  // オンライン接続。nullなら1台モード
 let entry = null;                              // オンライン入口の入力 {name,code,error}
 let cover = !!G && !G.result, pick = null, lastView = '';
@@ -465,7 +465,6 @@ const isVamp = r=>r==='vampire'||r==='batvamp';
 const living = g=>g.alive.flatMap((a,i)=>a?[i]:[]);
 const nightName = g=>g.day?`${+g.day}日目の夜`:'最初の夜';
 const pickOne = a=>a[rnd(a.length)];
-const VISITS = ['attack','divine','guard','probe','steal'];      // 出歩く行動（パンくずの人数に数える）
 const PAIRS = ['lover','fated'];
 
 /* ランダムな配役。人狼側と第3陣営が多くなりすぎないように引き直す */
@@ -487,7 +486,7 @@ function longGame(){
     if(k.length){const i=pickOne(k);lost=cards[i];cards[i]='villager'}
   }
   const role=shuffle(cards);
-  const g={mode:'long',v:3,day:0,role,init:[...role],alive:role.map(()=>true),fate:role.map(()=>''),log:[],fresh:[],victims:[],bread:null,big:null,
+  const g={mode:'long',v:4,day:0,role,init:[...role],alive:role.map(()=>true),fate:role.map(()=>''),log:[],fresh:[],victims:[],bread:'',baking:role.includes('baker'),
     haunt:false,revenge:null,first:null,morning:role.map(()=>0),result:null,
     p:role.map(()=>({hist:[],news:[],info:[],mates:[],opts:[],kind:null,lastGuard:null,mark:null,grief:false}))};
   if(lost&&lost!=='villager') g.log.push(`開始前：「${R[lost].name}」が1枚、村人に変わった`);
@@ -509,7 +508,7 @@ function nightOpts(g,i,k){
   return o;
 }
 function startNight(g){
-  g.screen='lnight'; g.step='gate'; g.turn=living(g)[0]; g.big=null;
+  g.screen='lnight'; g.step='gate'; g.turn=living(g)[0];
   const nm=a=>a.map(j=>C.names[j]).join('、'), who=(i,f)=>g.role.flatMap((x,j)=>j!==i&&g.alive[j]&&f(x)?[j]:[]);
   g.p.forEach((P,i)=>{
     const r=g.role[i], a=g.alive[i];
@@ -588,7 +587,6 @@ function dawn(g){
     }
   }
   live.forEach(i=>{if(['hunter','cosplayer'].includes(g.role[i]))g.p[i].lastGuard=g.p[i].kind==='guard'?g.p[i].pick:null});
-  const out=new Set(live.filter(i=>VISITS.includes(g.p[i].kind)&&g.p[i].kind!=='attack'&&g.p[i].pick!=null&&g.p[i].pick!=='none')).size+(hits.length&&!caught?1:0);
   if(steal&&!dead.has(steal[0])){
     const [i,v]=steal, r=g.role[v]; g.role[i]=r; g.role[v]='villager'; Object.assign(g.p[i],{mark:null,lastGuard:null,bombed:false});
     g.p[i].news.push(`今日から、あなたは${R[r].name}です。`);
@@ -597,24 +595,10 @@ function dawn(g){
   acts('channel').forEach(([i,v])=>{if(!dead.has(i)){g.role[i]=g.role[v];g.p[i].bombed=false;g.p[i].news.push(`今日から、あなたは${R[g.role[v]].name}です。`)}});
   g.day++; g.victims=shuffle([...dead.keys()]); g.victims.forEach(j=>kill1(g,j,`${g.day}日目の朝に死亡`));
   living(g).forEach(i=>g.morning[i]++);
+  // パン屋: 生きている朝は毎回、全員いなくなった朝は1度だけ知らせる
+  const had=g.baking; g.baking=living(g).some(i=>g.role[i]==='baker'); g.bread=g.baking?'yes':had?'no':'';
   if(longEnd(g)) return;
-  toDay(g); bake(g,out);
-}
-/* パン屋が生きている朝のできごと */
-function bake(g,out){
-  g.bread=null; if(!g.init.includes('baker')&&!g.role.includes('baker')) return;
-  const live=living(g); if(!live.some(i=>g.role[i]==='baker')){g.bread={k:'none'};return}
-  const k=C.bakery?pickOne(['plain','plain','party',!N&&openVote(g)?'plain':'note','crumbs','big']):'plain'; g.bread={k};
-  if(k==='party') g.deadline+=6e4;
-  if(k==='crumbs') g.bread.n=out;
-  if(k==='big'){g.big=pickOne(live);g.bread.who=g.big}
-  if(k==='note'){
-    const to=pickOne(live), rest=live.filter(j=>j!==to), w=rest.filter(j=>isPack(g.role[j])), h=rest.filter(j=>!isPack(g.role[j]));
-    if(!w.length||h.length<2) return void(g.bread.k='plain');
-    const s=shuffle([pickOne(w),...shuffle(h).slice(0,2)]).map(j=>C.names[j]).join('、');
-    g.p[to].news.push(`パンの中にメモが入っていました。「${s}の中に、人狼がいる」`); g.p[to].hist.push(`${g.day}日目のメモ：${s}の中に人狼がいる`);
-    g.log.push(`${g.day}日目：${C.names[to]}のパンにメモが入っていた（${s}）`);
-  }
+  toDay(g);
 }
 function longWin(g){
   const L=living(g), a=L.map(i=>g.role[i]), w=a.filter(isPack).length, h=a.filter(r=>!isPack(r)&&!isVamp(r)).length;
@@ -648,7 +632,7 @@ function longOpen(g){                                           // -1=棄権（�
     const n=x=>g.votes.filter(v=>v===x).length; g.choice={random:n('random'),none:n('none')}; g.choose=false;
     return settle(g,g.choice.none>g.choice.random?null:pickOne(g.runoff),'random');
   }
-  g.weight=g.role.map((r,i)=>1+(r==='mayor'?1:0)+(g.big===i?1:0));
+  g.weight=g.role.map(r=>r==='mayor'?2:1);
   g.got=g.alive.map(()=>0); g.votes.forEach((t,i)=>{if(t>=0)g.got[t]+=g.weight[i]}); g.pool=g.runoff||living(g);
   g.weight=g.weight.map((w,i)=>g.votes[i]>=0?w:1);
   const max=Math.max(...g.got), top=max?g.got.flatMap((v,i)=>v===max?[i]:[]):[];
@@ -756,7 +740,7 @@ function leave(error){
   entry={name:n?.name??entry?.name??'',code:n?.role==='guest'?n.code:'',error}; render();
 }
 async function host(saved){
-  const n=N={role:'host',status:'部屋を作っています',code:saved?.code||word(6),name:saved?.players[0].name||cleanName(entry.name),g:saved?.g?.mode==='long'&&saved.g.v!==3?null:saved?.g||null,score:saved?.score||{}};
+  const n=N={role:'host',status:'部屋を作っています',code:saved?.code||word(6),name:saved?.players[0].name||cleanName(entry.name),g:saved?.g?.mode==='long'&&saved.g.v!==4?null:saved?.g||null,score:saved?.score||{}};
   n.players=saved?saved.players.map(p=>({...p,conn:null})):[{name:n.name,token:word(20),conn:null}];
   C={...base,names:n.players.map(p=>p.name)}; entry=null; render();
   try{await loadPeer()}catch{if(N===n)leave('通信部品を読み込めませんでした。ネット接続を確認してください。');return}
@@ -915,7 +899,7 @@ function vSetup(){
     ['vstyle','投票スタイル',{same:'いっせい投票',seat:'席順投票',free:'自由投票',anon:'匿名投票'},{same:'全員でこっそり投票し、開票で公開',seat:'脱落者の次の席から順番に公開投票',free:'投票したい人から順に公開投票',anon:'誰が誰に入れたかは非公開'}[C.vstyle]],
     ['tie','決選も同数のとき',{none:'処刑なし',random:'ランダム処刑',choose:'選択式'},{none:'その日は誰も処刑しない',random:'対象者からくじ引きで1人を処刑',choose:'くじ引きか処刑なしかを多数決'}[C.tie]]
     ].map(([k,t,o,h])=>`<label class="opt">${t}<select id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft hint">${h}</p>`).join('')}
-  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる'],['bakery','パン屋の特別イベント']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換で見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
+  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換で見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
   <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>
   <label class="opt"><input type="checkbox" id="o-martyr" data-o="martyr" ${C.martyr?'checked':''}>平和村で処刑された人だけが勝つ</label>`}
   ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると勝利点が2倍</p>`:''}
@@ -1004,14 +988,9 @@ function vLnight(){
   ${pk.length?lines(pk.map(([a,b])=>`${esc(a)}さんは<b>${esc(b)}</b>さんを選びました。`)):''}
   ${k||!N?`<h2>${ASK[k]||'いちばん気になる人は？'}</h2>${k?'':'<p class="soft small">操作の有無で役職がバレないための質問です。ゲームには影響しません。</p>'}<div class="choices">${k?P.opts.map(v=>choice(v,optLabel(k,v))).join(''):living(G).filter(j=>j!==i).map(j=>choice(j,name(j))).join('')}</div>${btn('act','決定','main',pick===null?'disabled':'')}`:btn('act','眠りにつく','main')}</div>`;
 }
-const breadLine = b=>!b?'':{
-  none:'今朝は、パンが届きませんでした。',plain:'焼きたてのパンが、みんなの家に届いています。',
-  party:'<b>朝食会</b>：パン屋がみんなを招きました。今日の議論は1分長くなります。',
-  note:'<b>メモ入りパン</b>：誰か1人のパンに、メモが入っていたようです。',
-  crumbs:`<b>パンくずの跡</b>：昨夜、誰かの家を訪ねた人は${+b.n}人だったようです。`,
-  big:`<b>特大パン</b>：${name(b.who)}さんに届きました。今日の投票は1票多く数えます。`}[b.k];
+const BREAD = {yes:'パン屋がおいしいパンを焼いてくれたそうです。',no:'今日からはもうおいしいパンが食べられません。'};
 const longMorning = ()=>`${G.victims.length?`<p>${G.victims.map(name).join('さん、')}さんが、無残な姿で見つかりました。</p>`:G.day===1&&!C.firstKill?'<p>最初の夜は、何事もなく明けました。</p>':'<p>昨夜の犠牲者はいませんでした。</p>'}
-  ${G.bread?`<div class="info"><h3>パン屋だより</h3><p>${breadLine(G.bread)}</p></div>`:''}${gone()?'<p class="warn">あなたは脱落しています。発言や投票はできません。</p>':''}${N&&!gone()?newsBox(G.p[G.me]):''}`;
+  ${BREAD[G.bread]?`<p>${BREAD[G.bread]}</p>`:''}${gone()?'<p class="warn">あなたは脱落しています。発言や投票はできません。</p>':''}${N&&!gone()?newsBox(G.p[G.me]):''}`;
 const soFar = ()=>openVote(G)?`<div class="info"><h3>ここまでの投票</h3>${G.order.filter(j=>G.votes[j]!==null).map(j=>`<p>${name(j)} → <b>${G.votes[j]===-1?'棄権':name(G.votes[j])}</b></p>`).join('')||'<p>まだ誰も投票していません。</p>'}</div>`:'';
 function vLvote(){
   const i=me(), title=G.choose?'処刑するかを決めよう':G.runoff?'決選投票':'';
