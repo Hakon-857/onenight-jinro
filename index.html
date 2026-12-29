@@ -282,7 +282,7 @@ const LONG = {
  dreamer:'毎晩1人を選び、「人間」か「人狼」かを夢で見る。ただし3回に1回は間違っている。',
  hunter:'毎晩、自分以外の1人を人狼の襲撃から守る。',
  cosplayer:'狩人と同じように毎晩1人を守れる。ただし、占われると「人狼」と出てしまう。',
- thief:'最初の夜に1人のカードを盗み、朝からその役職になる。盗まれた人は村人になる。',
+ thief:'最初の夜に1人のカードを盗み、朝からその役職になる。盗まれた人は村人になるが、人狼だった場合は命を落とす。',
  fixer:'毎晩1人に印をつける。自分が処刑か襲撃で命を落とすと、最後に印をつけた人も朝に命を落とす。',
  bomber:'1度だけ部屋に爆弾を仕掛け、その夜は襲われない。近づいた人は、味方でも命を落とす。',
  rich:'最後まで生き残ると、勝った人たちの勝利点が2倍になる。',
@@ -578,15 +578,15 @@ function dawn(g){
   if(g.haunt) live.forEach(i=>{if(['hunter','cosplayer'].includes(g.role[i]))die(i,'闇の霊媒師の亡霊に襲われた')});
   if(g.revenge!=null) die(g.revenge,'フィクサーの組織に報復された');
   g.haunt=false; g.revenge=null;
-  const steal=acts('steal')[0], caught=steal&&isPack(g.role[steal[1]])&&packs.length>1;
-  if(caught) die(steal[1],'カードを盗まれ、仲間の人狼に始末された');
+  const steal=acts('steal')[0], caught=steal&&isPack(g.role[steal[1]]);   // 人狼は、カードを盗まれると命を落とす（第1夜の殺害なしでも、1人だけでも）
+  if(caught) die(steal[1],'怪盗にカードを盗まれ、始末された');
   if(lethal) [...acts('divine'),...acts('probe'),...guards].forEach(([i,v])=>{
     if(g.role[v]==='killer') die(i,'シリアルキラーに近づいて返り討ちにあった');
     if(bombs.includes(v)) die(i,'ボマーの爆弾に巻き込まれた');
   });
   if(lethal) acts('divine').forEach(([,v])=>{if(g.role[v]==='batvamp')die(v,'占われて灰になった')});
   const hits=acts('attack').map(a=>a[1]);
-  if(hits.length&&caught) g.log.push(`${n}：人狼の襲撃は、仲間割れで中止になった`);
+  if(hits.length&&caught) g.log.push(`${n}：人狼がカードを盗まれたので、襲撃は中止になった`);
   else if(hits.length){
     const c=tally(hits), m=Math.max(...Object.values(c)), t=+pickOne(Object.keys(c).filter(x=>c[x]===m)), r=g.role[t], wolf=pickOne(packs.filter(i=>g.p[i].pick===t));
     if(guards.some(a=>a[1]===t)) g.log.push(`${n}：人狼が${nm(t)}を襲ったが、護衛に阻まれた`);
@@ -897,7 +897,7 @@ function detailOf(id){
     dreamer:[vil,no,`大狼と吸血鬼は「人間」が正しい夢になる。夢に見るだけなので、誰も命を落とさない。${look}`],
     hunter:[vil,no,guard],
     cosplayer:[vil,yes,`パパラッチにも「人狼」と思われる。霊媒師には「人狼ではない」と出る。${guard}`],
-    thief:[`盗んだ役職の条件で決まる。盗まなければ、${vil}`,no,'盗まなくてもいい。人狼が2人以上いるときに人狼から盗むと、盗まれた人は仲間に始末される。'+(C.firstKill?'その夜の襲撃は中止になる。':'殺害のない最初の夜でも、これだけは起きる。')],
+    thief:[`盗んだ役職の条件で決まる。盗まなければ、${vil}`,no,'盗まなくてもいい。'+(C.firstKill?'人狼から盗むと、その夜の襲撃は中止になる。':'殺害のない最初の夜でも、盗まれた人狼は命を落とす。')],
     fixer:[vil,no,'印は最初の夜からつけられる。印をつけた相手は、守られていても命を落とす。処刑と襲撃以外で命を落としたときは、何も起きない。'],
     bomber:[vil,no,`襲われた夜に爆弾があれば、襲ってきた人狼の1人が命を落とす。占い師・狩人・コスプレイヤー・パパラッチも巻き込む。${C.firstKill?'':'最初の夜は仕掛けられない。'}`],
     rich:[vil,no,'自分の陣営が負けても、勝った側の勝利点は2倍になる。'],
