@@ -882,7 +882,7 @@ function hostBar(){
 }
 
 /* ============ 画面 ============ */
-const secretPanel = ()=>`<div class="secret"><div class="backs">${card('back').repeat(5)}</div><h3>何がいるかは、誰も知らない</h3><p>配役はゲーム開始時に決まり、<br>結果発表まで公開されません。</p><p class="small soft">人狼と、占い師か夢師は必ずいます</p></div>`;
+const secretPanel = ()=>`<div class="secret"><div class="backs">${card('back').repeat(5)}</div><h3>何がいるかは、誰も知らない</h3><p>配役はゲーム開始時に決まり、<br>結果発表まで公開されません。</p></div>`;
 function vSetup(){
   const n=C.names.length, t=total(), d=need()-t, w=[], on=isHost();
   const deck=D(), wolves=(deck.werewolf||0)+(deck.bigwolf||0); let stop=n<minP()||n>maxP();
