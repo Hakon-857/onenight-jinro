@@ -641,7 +641,8 @@ const ballotOK = (g,i,v)=>g.choose?['random','none'].includes(v):nominees(g,i).i
 function longOpen(g){                                           // -1=棄権（飛ばされた人） -2=脱落者
   g.screen='lopen'; g.executed=null; g.tied=g.ask=null;
   if(g.choose){
-    const n=x=>g.votes.filter(v=>v===x).length; g.choice={random:n('random'),none:n('none')}; g.choose=false;
+    const n=x=>g.votes.reduce((a,v,i)=>a+(v===x?(g.role[i]==='mayor'?2:1):0),0);   // ここでも村長は2票
+    g.choice={random:n('random'),none:n('none')}; g.choose=false;
     return settle(g,g.choice.none>g.choice.random?null:pickOne(g.runoff),'random');
   }
   g.weight=g.role.map(r=>r==='mayor'?2:1);
@@ -904,7 +905,7 @@ function detailOf(id){
     lover:[vil,no,'片方が命を落としても、もう1人は無事。'],
     fated:[vil,no,'処刑でも襲撃でも、あとを追うのは同じ。護衛でも防げない。'],
     baker:[vil,no,'自分から情報は得られない。パン屋が何人かいるときは、1人でも生きていればパンが焼ける。'],
-    mayor:[vil,no,(C.vstyle==='anon'?'匿名投票なので、誰が2票入れたかは開票でも表示されない。':'開票のときに、2票入れたことがみんなにわかる。')+(C.tie==='choose'?'くじ引きか処刑なしかを決める多数決では1票。':'')],
+    mayor:[vil,no,(C.vstyle==='anon'?'匿名投票なので、誰が2票入れたかは開票でも表示されない。':'開票のときに、2票入れたことがみんなにわかる。')+(C.tie==='choose'?'くじ引きか処刑なしかを決める多数決でも2票。':'')],
     werewolf:[wolf,yes,`意見が割れたら多数決、同数なら抽選。変身した吸血鬼と脱獄犯には逃げられ、シリアルキラーと爆弾を仕掛けたボマーには返り討ちにされる。${C.firstKill?'':'最初の夜は襲わない。'}`],
     bigwolf:[wolf,no,'霊媒師とパパラッチには見抜かれる。人狼と一緒に襲撃にも参加する。'],
     madman:[wolf,no,human+'人狼からも、誰が狂人かはわからない。'],
