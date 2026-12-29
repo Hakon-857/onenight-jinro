@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ワンナイト人狼</title>
-<meta name="claude:search" content="ワンナイト人狼を1台の端末を回して、または部屋コードを使ってオンラインで遊ぶゲームページ。夜と昼をくり返す普通の人狼にも切り替えられる。3〜12人の名前と19種類の役職の枚数を決め、夜の行動、議論タイマー、秘密投票、道連れ、勝敗判定まで自動で進行する。藍と金のタロット風イラストカードが並ぶ。One Night Werewolf, party game, 人狼ゲーム, pass and play.">
+<meta name="claude:search" content="ワンナイト人狼を1台の端末を回して、または部屋コードを使ってオンラインで遊ぶゲームページ。夜と昼をくり返す普通の人狼にも切り替えられる。3〜12人の名前と18種類の役職の枚数を決め、夜の行動、議論タイマー、秘密投票、道連れ、勝敗判定まで自動で進行する。藍と金のタロット風イラストカードが並ぶ。One Night Werewolf, party game, 人狼ゲーム, pass and play.">
 <link rel="icon" href="images/icon.png">
 <meta property="og:title" content="ワンナイト人狼">
 <meta property="og:description" content="ブラウザで遊べるワンナイト人狼。普通の人狼にも切り替えOK。部屋コードで集まってオンラインでも遊べます。">
@@ -245,7 +245,7 @@ const ROLES = [
  {id:'vampire', name:'吸血鬼', team:'vil', glyph:'血', night:'vamp', text:'ほかの人、または墓地の1枚と役職を交換できる（しなくてもOK）。'},
  {id:'mayor', name:'村長', team:'vil', glyph:'長', text:'投票が2票分になる。'},
  {id:'redhood', name:'赤ずきん', team:'vil', glyph:'赤', night:'wolves', text:'人狼が誰かわかる（CIAも人狼に見える）。処刑された人狼に正体を当てられると、人狼陣営の勝ち。'},
- {id:'baker', name:'パン屋', team:'vil', glyph:'麦', text:'誰か1人へ自動でパンが届く。届けた相手はわからない。'},
+ {id:'baker', name:'パン屋', team:'vil', glyph:'麦', long:true},   // 普通の人狼だけ（ワンナイトではモブおじさんと役割が重なるため）
  {id:'mob', name:'モブおじさん', team:'vil', glyph:'叔', night:'mob', text:'誰か1人を自動で訪問する。相手には自分がモブおじさんだと伝わる。'},
  {id:'profiler', name:'プロファイラー', team:'vil', glyph:'析', night:'prof', text:'シリアルキラーが誰かわかる。場にいなければ誰も表示されない。'},
  {id:'werewolf', name:'人狼', team:'wolf', glyph:'狼', night:'wolves', wolf:true, seen:true, text:'仲間の人狼がわかる。人狼が1人も処刑されなければ勝ち。'},
@@ -311,7 +311,7 @@ const R = Object.fromEntries(ROLES.map(r=>[r.id,r]));
 /* おまかせ配役。先頭から「人数+2枚」を使う */
 const PRESETS = {
  basic:['werewolf','werewolf','seer','thief','villager','villager','madman','hunter','hanged','villager','werewolf','mayor','villager','villager'],
- rich:['werewolf','bigwolf','seer','thief','hunter','hanged','madman','witch','mob','mayor','werewolf','vampire','baker','villager'],
+ rich:['werewolf','bigwolf','seer','thief','hunter','hanged','madman','witch','mob','mayor','werewolf','vampire','whitethief','villager'],
 };
 
 /* ---------- 判定ロジック（画面に依存しない） ---------- */
@@ -367,6 +367,7 @@ const tally = list=>{const c={};list.forEach(r=>c[r]=(c[r]||0)+1);return c};
 let base = {names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'], roles:tally(PRESETS.basic.slice(0,6)), minutes:3, disguise:true, martyr:false, show:'now', auto:false,
   mode:'one', lroles:null, secret:false, firstSeer:'random', firstKill:false, reguard:false, ghost:false, reduce:false, vstyle:'same', tie:'none', pt:{vil:10,wolf:15,third:20,live:1,first:3}, ...load('localStorage','onw-config')};
 if(JSON.stringify(base.pt)==='{"vil":10,"wolf":15,"third":20,"live":1,"first":5}') base.pt.first=3;      // 旧バージョンの初期値を本家に合わせる
+base.roles=Object.fromEntries(Object.entries(base.roles).filter(([k])=>R[k]&&!R[k].long));   // ワンナイトから外した役職を取り除く
 if(base.lroles) base.lroles=Object.fromEntries(Object.entries(base.lroles).map(([k,v])=>[{mason:'lover',fox:'batvamp'}[k]||k,v]).filter(([k])=>LONG[k]));   // 旧バージョンの配役を引き継ぐ
 let C = base;                                  // 今の設定
 let G = load('sessionStorage','onw-game');     // 画面に出すゲーム状態。nullなら準備画面
@@ -398,7 +399,6 @@ function newGame(){
   const p=init.map(()=>({info:[],mail:[],seen:[],msg:'',done:false,ready:false}));
   init.forEach((r,i)=>{
     const o=others(i), t=o[rnd(o.length)], k=R[r].night, info=p[i].info;
-    if(r==='baker') p[t].mail.push('パンが届きました。この村にはパン屋がいます。');
     if(r==='whitethief') p[t].mail.push('予告状が届きました。この村には白怪盗がいます。');
     if(r==='mob'){p[t].mail.push(`${C.names[i]}さんが訪ねてきました。モブおじさんです。`);info.push(['訪問した相手',C.names[t]])}
     if(k==='wolves'||k==='big'){
@@ -848,7 +848,7 @@ const fig = (r,t)=>`<figure>${zoomCard(r)}<figcaption>${R[r].name}<span>${esc(t)
 function detailOf(id){
   if(!isLong()){
     const vil=`人狼・大狼・怪盗オオカミのうち1人でも処刑する。場に人狼がいない平和村なら、${C.martyr?'処刑が出なければ勝ち（出たら、処刑された人だけの勝ち）':'そのまま勝ち'}。`;
-    const wolf='人狼・大狼・怪盗オオカミが、1人も処刑されない。', own=`「${R[id].name}」と出る。`;
+    const wolf='人狼・大狼・怪盗オオカミが、1人も処刑されない。', own=R[id].name;
     const swap='もらった役職の夜の力は使えない。人狼や吊人を引くと、自分がその陣営になる。';
     return {
       villager:[vil,own,''],
@@ -861,11 +861,10 @@ function detailOf(id){
       vampire:[`交換後の役職の条件で決まる。交換しなければ、${vil}`,own,swap+'墓地と交換したときは、自分だけがそのカードを知っている。'],
       mayor:[vil,own,'交換で村長のカードが移ると、2票の力も一緒に移る。'],
       redhood:[vil,own,'怪盗オオカミは見つけられない。CIAも人狼に見えるので注意。正体がバレると、処刑された人狼に狙われる。'],
-      baker:[vil,own,'自分から情報は得られない。'],
       mob:[vil,own,'訪問した相手は自分にもわかるけれど、相手の役職はわからない。'],
       profiler:[vil,own,'わかるのは、最初に配られたときのシリアルキラー。'],
       werewolf:[wolf,own,'大狼とCIAも「人狼」に見える。怪盗オオカミと狂人は見えない。赤ずきんがいれば、処刑されても当てて逆転できる。'],
-      madman:[`${wolf}自分は処刑されてもいい。平和村では村人陣営として勝つ。`,C.disguise?'「村人」と出る。':own,'人狼からも、誰が狂人かはわからない。'],
+      madman:[`${wolf}自分は処刑されてもいい。平和村では村人陣営として勝つ。`,C.disguise?'村人':own,'人狼からも、誰が狂人かはわからない。'],
       bigwolf:[wolf,own,'仲間からは、ふつうの「人狼」に見える。墓地にある役職は、名乗っても本物が出てこない。'],
       thiefwolf:[`交換後の役職の条件で決まる。交換しなければ、${wolf}`,own,'交換しなければ人狼のまま。交換すると、もらった役職の陣営になる。'],
       hanged:['処刑されるか、道連れで命を落とす。ほかのどの勝利よりも優先される。',own,'処刑されずに終わると負け。'],
@@ -875,7 +874,7 @@ function detailOf(id){
   const vil='人狼が全員いなくなる。ただし、吸血鬼が生き残っていると吸血鬼の勝ちになる。';
   const wolf='人狼の数が、人間の数に追いつく。ただし、吸血鬼が生き残っていると吸血鬼の勝ちになる。';
   const vamp='決着がついたとき、吸血鬼の仲間が1人でも生き残っている。自分が脱落していても勝ち。';
-  const no='「人間」と出る。', yes='「人狼」と出る。', human='人数を比べるときは、人間として数える。';
+  const no='人間', yes='人狼', human='人数を比べるときは、人間として数える。';
   const night1=C.firstKill?'':'最初の夜は殺害がないので、これは起きない。', look=C.firstSeer==='choose'?'':'最初の夜は使えない。';
   const risk='シリアルキラーや、爆弾を仕掛けたボマーに近づくと、自分が命を落とす。', danger=risk+night1;
   const guard=`自分は守れない。${C.reguard?'':'同じ人を2晩続けては守れない。'}防げるのは人狼の襲撃だけ。${C.firstKill?'':'最初の夜は使えない。'}${risk}`;
@@ -904,15 +903,15 @@ function detailOf(id){
     paparazzi:[wolf,no,`コスプレイヤーも「人狼」と出る。${human}${look}${danger}`],
     escapee:[wolf,no,human+'投票では、ふつうに処刑される。'],
     killer:[wolf,no,`${human}襲われると、自分と襲ってきた人狼の1人が命を落とす。${night1}`],
-    vampire:[vamp,'「吸血鬼」と出る。','人狼に襲われると命を落とす。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
-    batvamp:[vamp,`「人間」と出て、命を落とす。${night1}`,'投票では、ふつうに処刑される。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
+    vampire:[vamp,'吸血鬼','人狼に襲われると命を落とす。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
+    batvamp:[vamp,`人間。ただし、占われると命を落とす。${night1}`,'投票では、ふつうに処刑される。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
     hanged:['昼の投票で処刑される。その場でゲームが終わる。',no,'襲撃などで命を落とすと勝てない。'+human],
   }[id];
 }
 
 function zoom(id){
   const r=R[id],d=$('#zoom');
-  d.innerHTML=`<div class="z">${card(id,'big')}<div><h2>${r.name}</h2><p class="soft">${TEAM[teamOf(id)]}</p><dl class="detail"><dt>能力</dt><dd>${textOf(id)}</dd>${detailOf(id).map((x,i)=>x?`<dt>${['勝利条件','占われると','注意'][i]}</dt><dd>${x}</dd>`:'').join('')}</dl><button type="button" id="zoom-x">閉じる</button></div></div>`;
+  d.innerHTML=`<div class="z">${card(id,'big')}<div><h2>${r.name}</h2><p class="soft">${TEAM[teamOf(id)]}</p><dl class="detail"><dt>能力</dt><dd>${textOf(id)}</dd>${detailOf(id).map((x,i)=>x?`<dt>${['勝利条件','占い結果','注意'][i]}</dt><dd>${x}</dd>`:'').join('')}</dl><button type="button" id="zoom-x">閉じる</button></div></div>`;
   d.showModal(); d.scrollTop=0;
 }
 $('#zoom').addEventListener('click',e=>{if(e.target.id==='zoom'||e.target.id==='zoom-x')$('#zoom').close()});
