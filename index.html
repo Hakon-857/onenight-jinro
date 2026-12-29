@@ -130,6 +130,21 @@ body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d
 .pop label.opt input{accent-color:#ff1f86}
 body.pop #zoom{background:#14141f;color:#fff;border:0;border-top:5px solid #37efe4;box-shadow:8px 8px 0 #ff1f86;--soft:#c4c4d6;--gold:#37efe4;--panel:#14141f;--sel:#37efe4}
 body.pop #zoom::backdrop{background:#07070ce0}
+/* ---- テーマ: 宵闇ゴシック（カードの帯のクリーム・深緑・ワイン・紫と、斜めの切り込み） ---- */
+body.dusk{--ar:526/878;--bg:#1a1730;--veil:#14112480;--panel:#1d1930f5;--field:#100e1c;--ink:#f8f0dc;--soft:#cbc2d2;--gold:#ead196;--gold2:#ead19655;--sel:#ead196;--selink:#1a1528;--warn:#ffc27d;--vil:#154a4e;--wolf:#7a2036;--third:#4a2c63}
+body.dusk.day{--bg:#f0dcae;--veil:#f6e9c880;--panel:#fffaecf7;--field:#fffdf6;--ink:#1f182c;--soft:#5b4c60;--gold:#2b2238;--gold2:#2b223844;--sel:#1f182c;--selink:#ead196;--warn:#8c1d35}
+.dusk button{border-radius:0;clip-path:none}
+.dusk button.main{border:0;box-shadow:none;padding:13px 34px 13px 46px;color:#fff6e0;background:linear-gradient(105deg,#ead196 20px,#1a1528 21px 24px,#ead196 25px 27px,#7f2039 28px)}
+.dusk button.main:hover:not(:disabled){box-shadow:none;background:linear-gradient(105deg,#fff0c4 20px,#1a1528 21px 24px,#fff0c4 25px 27px,#9c2b49 28px)}
+.dusk .info,.dusk .setup section,.dusk .bar{border:1px solid var(--gold);box-shadow:none;background:linear-gradient(135deg,var(--gold) 13px,transparent 14px) no-repeat,linear-gradient(315deg,var(--gold2) 13px,transparent 14px) no-repeat,var(--panel)}
+.dusk .bar{background:linear-gradient(var(--panel),var(--panel)),var(--bg)}
+.dusk .lead h1{text-shadow:3px 3px 0 #7f2039}
+.dusk .team{border:0;border-block:1px solid #ead196;padding:9px 14px 9px 70px;background:linear-gradient(105deg,#ead196 42px,#1a1528 43px 46px,#ead196 47px 49px,var(--t) 50px)}
+.dusk .choices button[aria-pressed=true]{box-shadow:none}
+.dusk .name input,.dusk .field input,.dusk select,.dusk label.opt input.num{border-radius:0}
+.dusk .track i{background:linear-gradient(105deg,#7f2039 60%,#b23a55)}
+.dusk .people .won{box-shadow:none;background:linear-gradient(135deg,var(--gold) 15px,transparent 16px) no-repeat,var(--panel)}
+body.dusk #zoom{background:#1d1930;border:1px solid #ead196;box-shadow:none;--gold:#ead196;--panel:#1d1930;--soft:#cbc2d2;--vil:#154a4e}
 </style>
 <script>
 /* ============================================================
@@ -157,6 +172,15 @@ const THEMES = {
     result_third:{wide:'result_third.webp', tall:'result_third.webp'},
   }},
   pop: {name:'ポップコミック', note:'黒とネオンの、騒がしい夜', scenes:{
+    title:       {wide:'title.webp',        tall:'title-tall.webp'},
+    night:       {wide:'night.webp',        tall:'night-tall.webp'},
+    day:         {wide:'day.webp',          tall:'day-tall.webp'},
+    vote:        {wide:'vote.webp',         tall:'vote-tall.webp'},
+    result_vil:  {wide:'result_vil.webp',   tall:'result_vil-tall.webp'},
+    result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf-tall.webp'},
+    result_third:{wide:'result_third.webp', tall:'result_third-tall.webp'},
+  }},
+  dusk: {name:'宵闇ゴシック', note:'影と深紅の、不穏な夜', scenes:{
     title:       {wide:'title.webp',        tall:'title-tall.webp'},
     night:       {wide:'night.webp',        tall:'night-tall.webp'},
     day:         {wide:'day.webp',          tall:'day-tall.webp'},
