@@ -193,7 +193,7 @@ const ROLES = [
  {id:'hanged', name:'吊人', team:'third', glyph:'吊', text:'処刑されるか、道連れで死ぬと単独勝利。'},
  {id:'killer', name:'シリアルキラー', team:'third', glyph:'殺', text:'1票でも入れられたら単独勝利。ただし吊人の勝利が優先。'},
 ];
-/* 普通の人狼だけに出る役職（絵はまだないので、画像を入れるまで仮カード） */
+/* 普通の人狼だけに出る役職 */
 for(const [id,name,team,glyph] of [
  ['medium','霊媒師','vil','霊'],['greatmedium','偉大な霊媒師','vil','偉'],['darkmedium','闇の霊媒師','vil','闇'],
  ['oracle','神託者','vil','託'],['dreamer','夢師','vil','夢'],['cosplayer','コスプレイヤー','vil','装'],['fixer','フィクサー','vil','印'],
@@ -801,7 +801,7 @@ function vSetup(){
     ${btn('add','メンバーを追加','',n>=maxP()?'disabled':'')}`;
   return `${on?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">オンラインの部屋</h1><p>メンバーがそろったら、配役を決めて始めよう。部屋主はこの画面を閉じないでね。</p></div>`
   :`<div class="hero"><div class="lead"><h1 tabindex="-1">${isLong()?'人狼<br>ゲーム':'ワンナイト<br>人狼'}</h1><p>${isLong()?'夜が来るたび、誰かが消える。狼を見つけ出すまで、村の夜は明けない。':'たった一夜。月が沈むまでに、村にひそむ狼を見つけ出せ。'}</p><div class="row" style="justify-content:inherit">${btn('online','オンラインで遊ぶ','main')}</div><p class="small soft">下の設定からは、1台の端末を回して遊べます。</p></div>
-  <div class="fan" aria-hidden="true">${['redhood','seer','werewolf','thief','bigwolf'].map((x,i)=>card(x).replace('style="',`style="--i:${i-2};`)).join('')}</div></div>`}
+  <div class="fan" aria-hidden="true">${(isLong()?['fated','medium','werewolf','dreamer','batvamp']:['redhood','seer','werewolf','thief','bigwolf']).map((x,i)=>card(x).replace('style="',`style="--i:${i-2};`)).join('')}</div></div>`}
   <section class="info stylebox">${on?'<p class="small soft">ここで選んだルールと絵柄が、参加者全員に反映されます。</p>':''}<h2>ルール</h2>${rulePick()}<h2>絵柄</h2>${themePick()}</section>${isLong()?scoreBox():''}
   <div class="setup"><section><h2>メンバー ${n}人</h2>${members}
   <h2 style="margin-top:16px">ルール設定</h2>
