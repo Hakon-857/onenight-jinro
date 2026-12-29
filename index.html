@@ -28,8 +28,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-#scene{position:fixed;inset:0;z-index:-1;background:var(--bg)}
+#scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
 #scene div{position:absolute;inset:0;background:center/cover no-repeat;animation:fade .8s both}
+/* 絵（3:2）より横長の画面: 絵は全体を見せて、余った左右には鏡写しの続きをつなぐ */
+@media (min-aspect-ratio:3/2){
+#scene div{inset:0 auto 0 50%;aspect-ratio:3/2;margin-left:-75vh;margin-left:-75dvh;background-size:101.2% 101.2%}
+#scene div::before,#scene div::after{content:"";position:absolute;inset:0;background:inherit;transform:scaleX(-1)}
+#scene div::before{left:calc(-100% + 1px);right:calc(100% - 1px)}#scene div::after{left:calc(100% - 1px);right:calc(-100% + 1px)}
+}
 /* 背景の絵に直接のる文字を読みやすくするふちどり */
 #app .stack>p,#app .stack>details>summary,.pop.day #app h1{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg),0 0 8px var(--bg),0 0 8px var(--bg)}
 #scene::after{content:"";position:absolute;inset:0;background:var(--veil)}
