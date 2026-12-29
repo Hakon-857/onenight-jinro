@@ -8,7 +8,7 @@
 <meta property="og:description" content="ブラウザで遊べるワンナイト人狼。普通の人狼にも切り替えOK。部屋コードで集まってオンラインでも遊べます。">
 <meta property="og:image" content="https://hakon-857.github.io/onenight-jinro/images/og.jpg">
 <meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Noto+Serif+JP:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Reggae+One&family=Grenze+Gotisch:wght@700&family=Noto+Serif+JP:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
 /* 夜の基調: カード裏面の藍と金 / 昼(body.day): 村人カードの朝焼け */
 :root{color-scheme:dark;--bg:#12142b;--veil:#0f1127b8;--panel:#171a36f0;--field:#0c0e20;--ink:#f7efdc;--soft:#c9c0d3;--gold:#d3ad62;--gold2:#d3ad6266;--sel:#f3dfae;--selink:#2a1830;--warn:#ffc98a;
@@ -135,25 +135,43 @@ body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d
 .pop label.opt input{accent-color:#ff1f86}
 body.pop #zoom{background:#14141f;color:#fff;border:0;border-top:5px solid #37efe4;box-shadow:8px 8px 0 #ff1f86;--soft:#c4c4d6;--gold:#37efe4;--panel:#14141f;--sel:#37efe4}
 body.pop #zoom::backdrop{background:#07070ce0}
-/* ---- テーマ: 宵闇ゴシック（カードの帯のクリーム・深緑・ワイン・紫と、斜めの切り込み） ---- */
-body.dusk{--bg:#1a1730;--veil:#14112466;--panel:#1d1930f5;--field:#100e1c;--ink:#f8f0dc;--soft:#cbc2d2;--gold:#ead196;--gold2:#ead19655;--sel:#ead196;--selink:#1a1528;--warn:#ffc27d;--vil:#154a4e;--wolf:#7a2036;--third:#4a2c63}
-body.dusk.day{--bg:#f0dcae;--veil:#f8edd273;--panel:#fffaecf7;--field:#fffdf6;--ink:#1f182c;--soft:#5b4c60;--gold:#2b2238;--gold2:#2b223844;--sel:#1f182c;--selink:#ead196;--warn:#8c1d35}
-.dusk button{border-radius:0}
+/* ---- テーマ: 宵闇ゴシック（黒・深紅・骨色。刃物で切った紙と、爪痕、ステンドグラス） ---- */
+body.dusk{--bg:#120d18;--veil:#0f0a1566;--panel:#17101ff7;--field:#0b0710;--ink:#f3e9d4;--soft:#c2b4c0;--gold:#c9405a;--gold2:#c9405a66;--sel:#a81f3d;--selink:#fff4e0;--warn:#ffb566;--vil:#154a4e;--wolf:#7a2036;--third:#4a2c63;--bone:#eadfc6;--cut:#a81f3d;--btn:#2b1c36}
+body.dusk.day{--bg:#eedcb4;--veil:#f8edd273;--panel:#fbf4e3fa;--field:#fffdf6;--ink:#170f1e;--soft:#59485c;--gold:#9c1f3a;--gold2:#9c1f3a55;--sel:#a81f3d;--selink:#fff4e0;--warn:#8c1d35;--bone:#1b1223;--cut:#1b1223;--btn:#e6d5b1}
+.dusk h1,.dusk h2,.dusk h3,.dusk #clock,.dusk .people .r,.dusk .card .glyph,.dusk .code{font-family:"Grenze Gotisch","Reggae One","Hiragino Mincho ProN",serif;font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+.dusk h2::first-letter{color:var(--gold)}
 /* 絵の上に直接のる文字を読みやすくする */
 .dusk .mid>h1,.dusk .mid>p,.dusk .mid>h2,.dusk .lead p,.dusk #clock,.dusk summary{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 16px var(--bg)}
-.dusk button.main{border:0;box-shadow:none;padding:13px 34px 13px 46px;color:#fff6e0;background:linear-gradient(105deg,#ead196 20px,#1a1528 21px 24px,#ead196 25px 27px,#7f2039 28px)}
-.dusk button.main:hover:not(:disabled){box-shadow:none;background:linear-gradient(105deg,#fff0c4 20px,#1a1528 21px 24px,#fff0c4 25px 27px,#9c2b49 28px)}
-.dusk .info,.dusk .setup section,.dusk .bar{border:1px solid var(--gold);box-shadow:none;background:linear-gradient(135deg,var(--gold) 13px,transparent 14px) no-repeat,linear-gradient(315deg,var(--gold2) 13px,transparent 14px) no-repeat,var(--panel)}
-.dusk .bar{background:linear-gradient(var(--panel),var(--panel)),var(--bg)}
-.dusk .lead h1{text-shadow:3px 3px 0 #7f2039}
-.dusk .team{border:0;border-block:1px solid #ead196;padding:9px 14px 9px 70px;background:linear-gradient(105deg,#ead196 42px,#1a1528 43px 46px,#ead196 47px 49px,var(--t) 50px)}
-.dusk .choices button[aria-pressed=true]{box-shadow:none}
-.dusk .name input,.dusk .field input,.dusk select,.dusk label.opt input.num{border-radius:0}
-.dusk .track i{background:linear-gradient(105deg,#7f2039 60%,#b23a55)}
-.dusk .people .won{box-shadow:none;background:linear-gradient(135deg,var(--gold) 15px,transparent 16px) no-repeat,var(--panel)}
-body.dusk #zoom{background:#1d1930;border:1px solid #ead196;box-shadow:none;--gold:#ead196;--panel:#1d1930;--soft:#cbc2d2;--vil:#154a4e}
+/* タイトル: 斜めに切り裂かれた文字 */
+.dusk .lead h1{color:transparent;background:linear-gradient(175deg,#f6ecd6 0 58%,transparent 58.5% 62.5%,#e23a58 63%) 0 0/100% 1.15em;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px #0b0710) drop-shadow(0 3px 10px #0b0710)}
+/* 見出しの下: 爪痕 */
+.dusk .mid>h1::after{content:"";width:150px;height:22px;padding:0;margin:8px auto 0;text-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 22'%3E%3Cg fill='%23c9304c'%3E%3Cpath d='M2 9Q70 1 146 2Q80 5 2 9Z'/%3E%3Cpath d='M12 15Q74 7 149 9Q84 12 12 15Z'/%3E%3Cpath d='M26 21Q82 14 138 16Q88 19 26 21Z'/%3E%3C/g%3E%3C/svg%3E") center/150px 22px no-repeat}
+/* 枠: 角を切り落とした黒い紙と、その下からのぞく深紅の紙。線は引かない */
+.dusk .info,.dusk .setup section,.dusk .people li,.dusk .bar{position:relative;isolation:isolate;border-color:transparent;background:none;box-shadow:none}
+.dusk .info::before,.dusk .setup section::before,.dusk .people li::before,.dusk .bar::before,.dusk .info::after,.dusk .setup section::after,.dusk .people li::after{content:"";position:absolute;pointer-events:none;inset:-1px;z-index:-1;background:var(--panel);clip-path:polygon(0 16px,9px 13px,24px 0,46% 3px,calc(46% + 9px) 0,100% 2px,calc(100% - 3px) calc(100% - 30px),calc(100% - 32px) 100%,58% calc(100% - 3px),calc(58% - 12px) 100%,2px calc(100% - 1px))}
+.dusk .info::after,.dusk .setup section::after,.dusk .people li::after{z-index:-2;background:var(--cut);inset:7px -6px -7px 5px;clip-path:polygon(0 40px,40px 0,100% 10px,calc(100% - 1px) calc(100% - 62px),calc(100% - 56px) calc(100% - 1px),40% calc(100% - 5px),calc(40% - 8px) 100%,6px calc(100% - 7px))}
+.dusk .bar{position:sticky}.dusk .bar::before{background:linear-gradient(var(--panel),var(--panel)),var(--bg);clip-path:polygon(0 12px,18px 0,38% 4px,calc(38% + 8px) 0,100% 5px,100% 100%,0 100%)}
+.dusk .people li:not(.won)::after{display:none}.dusk .people .won{border-width:2px}.dusk .people .won::after{background:#d8304f}
+/* ボタン: 線の代わりに、左の深紅の刃と欠けた角 */
+.dusk button{border-color:transparent;border-radius:0;background:linear-gradient(112deg,var(--gold) 5px,transparent 6px),linear-gradient(315deg,transparent 9px,var(--btn) 10px);background-origin:border-box}
+.dusk button:hover:not(:disabled){background:linear-gradient(112deg,var(--gold) 12px,transparent 13px),linear-gradient(315deg,transparent 9px,color-mix(in srgb,var(--gold) 30%,var(--btn)) 10px);background-origin:border-box}
+.dusk .cardbtn,.dusk .cardbtn:hover:not(:disabled){background:none}
+.dusk .count button,.dusk .name button{background:var(--btn);clip-path:polygon(0 6px,8px 0,100% 0,100% calc(100% - 7px),calc(100% - 9px) 100%,0 100%)}
+.dusk button.main,.dusk button.main:hover:not(:disabled){box-shadow:none;color:#17101f;font-weight:700;background:linear-gradient(112deg,#a81f3d 17px,transparent 18px 21px,#eadfc6 22px calc(100% - 13px),transparent calc(100% - 12px))}
+.dusk button.main:hover:not(:disabled){background:linear-gradient(112deg,#d8304f 24px,transparent 25px 28px,#fff6e0 29px calc(100% - 13px),transparent calc(100% - 12px))}
+.dusk.day button.main,.dusk.day button.main:hover:not(:disabled){color:#fff4e0;background:linear-gradient(112deg,#a81f3d 17px,transparent 18px 21px,#1b1223 22px calc(100% - 13px),transparent calc(100% - 12px))}
+.dusk .themes button[aria-pressed=true],.dusk .choices button[aria-pressed=true]{outline:0;box-shadow:none;background:linear-gradient(112deg,var(--bone) 7px,transparent 8px),linear-gradient(315deg,transparent 14px,var(--sel) 15px);background-origin:border-box}
+.dusk .themes button[aria-pressed=true]:focus-visible,.dusk .choices button[aria-pressed=true]:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
+.dusk .name input,.dusk .field input,.dusk select,.dusk label.opt input.num{border-radius:0;border-color:transparent;border-bottom-color:var(--gold);background-color:var(--field)}
+.dusk .code{font-weight:400;font-family:ui-monospace,Consolas,monospace}
+/* 陣営の帯: 鉛線で区切ったステンドグラスと、裂けた右端 */
+.dusk .setup .team{border-color:transparent;padding-left:92px;background:linear-gradient(66deg,transparent 21px,#0b0710 21.5px 24px,transparent 24.5px) 0 0/92px 100% no-repeat,linear-gradient(118deg,#d9a548 26px,#0b0710 26.5px 29px,#b3263f 29.5px 52px,#0b0710 52.5px 55px,#6d4a9c 55.5px 72px,#0b0710 72.5px 75px,var(--t) 75.5px);background-origin:border-box;clip-path:polygon(0 0,calc(100% - 20px) 0,calc(100% - 34px) 30%,calc(100% - 4px) 42%,calc(100% - 26px) 64%,calc(100% - 9px) 100%,0 100%)}
+.dusk .track{height:12px;border:0;background:var(--field);clip-path:polygon(0 0,100% 30%,100% 70%,0 100%)}.dusk .track i{border-radius:0;background:linear-gradient(90deg,#7a1630,#d8304f)}
+.dusk details{border-top-color:var(--gold2)}.dusk #book[open],.dusk #memo[open]{background:var(--panel)}
+body.dusk #zoom{background:linear-gradient(135deg,#a81f3d 26px,#17101f 27px);color:#f3e9d4;border:0;border-bottom:5px solid #a81f3d;box-shadow:none;clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);--gold:#c9405a;--panel:#17101f;--soft:#c2b4c0;--vil:#154a4e;--btn:#2b1c36}
 /* ---- 絵柄を切り替えても位置がずれないよう、寸法は全テーマ共通 ---- */
 .setup .team{height:44px;display:flex;align-items:center;padding-block:0;line-height:1.3}
+.setup h2,.stylebox h2{height:30px}
 #app button.main{padding:13px 40px;border:0}
 .dusk #app button.main,body.dusk #app button.main{padding:13px 34px 13px 46px}
 </style>
