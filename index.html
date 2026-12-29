@@ -101,6 +101,9 @@ details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:l
 <style>
 /* 絵がまだない役職の仮カード */
 .card .glyph{box-shadow:inset 0 0 0 2px #0d0d14,inset 0 0 0 3px #d3ad62}
+.reveal{display:grid;gap:10px;justify-items:center}.reveal .cardbtn{width:auto}
+.detail{display:grid;gap:4px;margin:0;font-size:15px;line-height:1.65}.detail dt{font-weight:700;color:var(--gold);margin-top:6px}.detail dd{margin:0}
+@media(max-width:619px){#zoom .card.big{width:150px}}
 /* ---- シークレット配役 ---- */
 .secret{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 0 18px}
 .backs{display:flex;justify-content:center;width:100%;max-width:420px;margin-bottom:10px}.backs .card{width:23%;flex:none;margin-inline:-3%}
@@ -171,6 +174,7 @@ body.dusk.day{--bg:#eedcb4;--veil:#f8edd273;--panel:#fbf4e3fa;--field:#fffdf6;--
 .dusk .code{font-weight:400;font-family:ui-monospace,Consolas,monospace}
 /* 陣営の帯: 鉛線で区切ったステンドグラスと、裂けた右端 */
 .dusk .setup .team{border-color:transparent;padding-left:92px;background:linear-gradient(66deg,transparent 21px,#0b0710 21.5px 24px,transparent 24.5px) 0 0/92px 100% no-repeat,linear-gradient(118deg,#d9a548 26px,#0b0710 26.5px 29px,#b3263f 29.5px 52px,#0b0710 52.5px 55px,#6d4a9c 55.5px 72px,#0b0710 72.5px 75px,var(--t) 75.5px);background-origin:border-box;clip-path:polygon(0 0,calc(100% - 20px) 0,calc(100% - 34px) 30%,calc(100% - 4px) 42%,calc(100% - 26px) 64%,calc(100% - 9px) 100%,0 100%)}
+body.dusk #zoom .detail dt{color:#ee7389}
 .dusk .track{height:12px;border:0;background:var(--field);clip-path:polygon(0 0,100% 30%,100% 70%,0 100%)}.dusk .track i{border-radius:0;background:linear-gradient(90deg,#7a1630,#d8304f)}
 .dusk details{border-top-color:var(--gold2)}.dusk #book[open],.dusk #memo[open]{background:var(--panel)}
 body.dusk #zoom{background:linear-gradient(135deg,#a81f3d 26px,#17101f 27px);color:#f3e9d4;border:0;border-bottom:5px solid #a81f3d;box-shadow:none;clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);--gold:#c9405a;--panel:#17101f;--soft:#c2b4c0;--vil:#154a4e;--btn:#2b1c36}
@@ -835,13 +839,81 @@ function card(id, cls=''){
 }
 /* 新しい画面に切り替わったときだけ、裏面からめくれる */
 let fresh=false;
-const reveal = id=>fresh?`<div class="flip"><div class="in">${card(id,'big')}${card('back','big')}</div></div>`:card(id,'big');
+const reveal = id=>`<div class="reveal"><button type="button" class="cardbtn" data-a="zoom" data-v="${id}" aria-label="${R[id].name}のくわしい説明を見る">${fresh?`<div class="flip"><div class="in">${card(id,'big')}${card('back','big')}</div></div>`:card(id,'big')}</button><p class="small soft">カードを押すと、くわしい説明が見られます</p></div>`;
 const zoomCard = id=>`<button type="button" class="cardbtn" data-a="zoom" data-v="${id}" aria-label="${R[id].name}の説明を見る">${card(id)}</button>`;
 const fig = (r,t)=>`<figure>${zoomCard(r)}<figcaption>${R[r].name}<span>${esc(t)}</span></figcaption></figure>`;
+/* ============ カードを押したときの詳しい説明 ============
+   能力は上のtext / LONG。ここには [勝利条件, 占われると, 注意] を書く（設定で変わるものは、その場の設定に合わせる）
+   役職の動きを変えたら、ここも直すこと */
+function detailOf(id){
+  if(!isLong()){
+    const vil=`人狼・大狼・怪盗オオカミのうち1人でも処刑する。場に人狼がいない平和村なら、${C.martyr?'処刑が出なければ勝ち（出たら、処刑された人だけの勝ち）':'そのまま勝ち'}。`;
+    const wolf='人狼・大狼・怪盗オオカミが、1人も処刑されない。', own=`「${R[id].name}」と出る。`;
+    const swap='もらった役職の夜の力は使えない。人狼や吊人を引くと、自分がその陣営になる。';
+    return {
+      villager:[vil,own,''],
+      seer:[vil,own,`交換があっても、見えるのは最初に配られた役職。${C.disguise?'狂人は「村人」と出る。':''}`],
+      thief:[`交換後の役職の条件で決まる。交換しなければ、${vil}`,own,swap],
+      whitethief:[`交換後の役職の条件で決まる。交換しなければ、${vil}`,own,swap+'予告状が誰に届いたかは、自分にはわからない。'],
+      hunter:[vil,own,'道連れにした相手が吊人だと、吊人の単独勝利になる。自分が道連れで命を落としたときは使えない。'],
+      cia:[vil,own,'自分がCIAだと明かすのは禁止。ほかのCIAも「人狼」に見える。怪盗オオカミと狂人は見つけられない。'],
+      witch:[vil,own,`交換があっても、見えるのは最初に配られた役職。${C.disguise?'狂人は「村人」と出る。':''}`],
+      vampire:[`交換後の役職の条件で決まる。交換しなければ、${vil}`,own,swap+'墓地と交換したときは、自分だけがそのカードを知っている。'],
+      mayor:[vil,own,'交換で村長のカードが移ると、2票の力も一緒に移る。'],
+      redhood:[vil,own,'怪盗オオカミは見つけられない。CIAも人狼に見えるので注意。正体がバレると、処刑された人狼に狙われる。'],
+      baker:[vil,own,'自分から情報は得られない。'],
+      mob:[vil,own,'訪問した相手は自分にもわかるけれど、相手の役職はわからない。'],
+      profiler:[vil,own,'わかるのは、最初に配られたときのシリアルキラー。'],
+      werewolf:[wolf,own,'大狼とCIAも「人狼」に見える。怪盗オオカミと狂人は見えない。赤ずきんがいれば、処刑されても当てて逆転できる。'],
+      madman:[`${wolf}自分は処刑されてもいい。平和村では村人陣営として勝つ。`,C.disguise?'「村人」と出る。':own,'人狼からも、誰が狂人かはわからない。'],
+      bigwolf:[wolf,own,'仲間からは、ふつうの「人狼」に見える。墓地にある役職は、名乗っても本物が出てこない。'],
+      thiefwolf:[`交換後の役職の条件で決まる。交換しなければ、${wolf}`,own,'交換しなければ人狼のまま。交換すると、もらった役職の陣営になる。'],
+      hanged:['処刑されるか、道連れで命を落とす。ほかのどの勝利よりも優先される。',own,'処刑されずに終わると負け。'],
+      killer:['1票でも入れられる。ただし、吊人が勝ったときは吊人が優先。',own,'処刑される必要はない。票が入らなければ負け。'],
+    }[id];
+  }
+  const vil='人狼が全員いなくなる。ただし、吸血鬼が生き残っていると吸血鬼の勝ちになる。';
+  const wolf='人狼の数が、人間の数に追いつく。ただし、吸血鬼が生き残っていると吸血鬼の勝ちになる。';
+  const vamp='決着がついたとき、吸血鬼の仲間が1人でも生き残っている。自分が脱落していても勝ち。';
+  const no='「人狼ではない」と出る。', yes='「人狼」と出る。', human='人数を比べるときは、人間として数える。';
+  const night1=C.firstKill?'':'最初の夜は殺害がないので、これは起きない。', look=C.firstSeer==='choose'?'':'最初の夜は使えない。';
+  const risk='シリアルキラーや、爆弾を仕掛けたボマーに近づくと、自分が命を落とす。', danger=risk+night1;
+  const guard=`自分は守れない。${C.reguard?'':'同じ人を2晩続けては守れない。'}防げるのは人狼の襲撃だけ。${C.firstKill?'':'最初の夜は使えない。'}${risk}`;
+  return {
+    villager:[vil,no,''],
+    seer:[vil,no,`変身した吸血鬼を占うと、相手は命を落とす。${danger}${{random:'最初の夜は占う代わりに、人狼ではない人を自動で1人知る。',none:'最初の夜は占えない。',choose:''}[C.firstSeer]}`],
+    medium:[vil,no,'処刑された人も、朝に見つかった人もわかる。最初の夜は何もわからない。'],
+    greatmedium:[`変身後の役職の条件で決まる。変身しなければ、${vil}`,no,'人狼と大狼は降霊できない。変身するのは朝からで、霊媒師の力は使えなくなる。'],
+    darkmedium:[vil,no,'処刑以外で命を落としたときは、亡霊にならない。亡霊の襲撃は、護衛でも防げない。'],
+    oracle:[vil,no,'使えるのは最初の夜だけ。吸血鬼の名前も出ない。'],
+    dreamer:[vil,no,`大狼は「人狼ではない」が正しい夢になる。夢に見るだけなので、誰も命を落とさない。${look}`],
+    hunter:[vil,no,guard],
+    cosplayer:[vil,yes,`パパラッチにも「人狼」と思われる。霊媒師には「人狼ではない」と出る。${guard}`],
+    thief:[`盗んだ役職の条件で決まる。盗まなければ、${vil}`,no,'盗まなくてもいい。人狼が2人以上いるときに人狼から盗むと、盗まれた人は仲間に始末され、その夜の襲撃は中止になる。'],
+    fixer:[vil,no,'印は最初の夜からつけられる。印をつけた相手は、守られていても命を落とす。処刑と襲撃以外で命を落としたときは、何も起きない。'],
+    bomber:[vil,no,`襲われた夜に爆弾があれば、襲ってきた人狼の1人が命を落とす。占い師・狩人・コスプレイヤー・パパラッチも巻き込む。${C.firstKill?'':'最初の夜は仕掛けられない。'}`],
+    rich:[vil,no,'自分の陣営が負けても、勝った側の勝利点は2倍になる。'],
+    lover:[vil,no,'片方が命を落としても、もう1人は無事。'],
+    fated:[vil,no,'処刑でも襲撃でも、あとを追うのは同じ。護衛でも防げない。'],
+    baker:[vil,no,'自分から情報は得られない。パン屋が何人かいるときは、1人でも生きていればパンが焼ける。'],
+    mayor:[vil,no,'匿名投票でなければ、開票のときに村長だとわかる。'],
+    werewolf:[wolf,yes,`意見が割れたら多数決、同数なら抽選。変身した吸血鬼と脱獄犯には逃げられ、シリアルキラーと爆弾を仕掛けたボマーには返り討ちにされる。${C.firstKill?'':'最初の夜は襲わない。'}`],
+    bigwolf:[wolf,no,'霊媒師とパパラッチには見抜かれる。人狼と一緒に襲撃にも参加する。'],
+    madman:[wolf,no,human+'人狼からも、誰が狂人かはわからない。'],
+    mentalist:[wolf,no,human],
+    paparazzi:[wolf,no,`コスプレイヤーも「人狼」と出る。${human}${look}${danger}`],
+    escapee:[wolf,no,human+'投票では、ふつうに処刑される。'],
+    killer:[wolf,no,`${human}襲われると、自分と襲ってきた人狼の1人が命を落とす。${night1}`],
+    vampire:[vamp,'「吸血鬼」と出る。','人狼に襲われると命を落とす。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
+    batvamp:[vamp,`「人狼ではない」と出て、命を落とす。${night1}`,'投票では、ふつうに処刑される。ほかの吸血鬼がいれば、お互いにわかる。人数を比べるときは数えない。'],
+    hanged:['昼の投票で処刑される。その場でゲームが終わる。',no,'襲撃などで命を落とすと勝てない。'+human],
+  }[id];
+}
+
 function zoom(id){
   const r=R[id],d=$('#zoom');
-  d.innerHTML=`<div class="z">${card(id,'big')}<div><h2>${r.name}</h2><p class="soft">${TEAM[teamOf(id)]}</p><p>${textOf(id)}</p><button type="button" id="zoom-x">閉じる</button></div></div>`;
-  d.showModal();
+  d.innerHTML=`<div class="z">${card(id,'big')}<div><h2>${r.name}</h2><p class="soft">${TEAM[teamOf(id)]}</p><dl class="detail"><dt>能力</dt><dd>${textOf(id)}</dd>${detailOf(id).map((x,i)=>x?`<dt>${['勝利条件','占われると','注意'][i]}</dt><dd>${x}</dd>`:'').join('')}</dl><button type="button" id="zoom-x">閉じる</button></div></div>`;
+  d.showModal(); d.scrollTop=0;
 }
 $('#zoom').addEventListener('click',e=>{if(e.target.id==='zoom'||e.target.id==='zoom-x')$('#zoom').close()});
 const btn = (a,label,cls='',extra='')=>`<button type="button" id="b-${a}" data-a="${a}" class="${cls}" ${extra}>${label}</button>`;
@@ -852,7 +924,7 @@ const RULES = {one:['ワンナイト人狼','一夜だけの短期決戦。3〜1
 const rulePick = ()=>`<div class="themes" role="group" aria-label="ルール">${Object.entries(RULES).map(([k,t])=>`<button type="button" id="r-${k}" data-a="mode" data-v="${k}" aria-pressed="${k===(isLong()?'long':'one')}"><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div>`;
 const pickers = i=>others(i).map(j=>choice(j,name(j))).join('');
 const recipe = ()=>isSecret()?'シークレットです。何がいるかは、ゲームが終わるまでわかりません。':roleList().filter(r=>D()[r.id]).map(r=>`${r.name}${D()[r.id]>1?'×'+(+D()[r.id]):''}`).join('、');
-const book = only=>`<details id="book"><summary>役職の説明を見る</summary><div class="book">${roleList().filter(r=>!only||isSecret()||D()[r.id]).map(r=>`<div>${zoomCard(r.id)}<div><h3>${r.name}</h3><p class="small soft">${TEAM[teamOf(r.id)]}</p><p>${textOf(r.id)}</p></div></div>`).join('')}</div></details>`;
+const book = only=>`<details id="book"><summary>役職の説明を見る</summary><p class="small soft">カードを押すと、勝利条件や注意点も見られます。</p><div class="book">${roleList().filter(r=>!only||isSecret()||D()[r.id]).map(r=>`<div>${zoomCard(r.id)}<div><h3>${r.name}</h3><p class="small soft">${TEAM[teamOf(r.id)]}</p><p>${textOf(r.id)}</p></div></div>`).join('')}</div></details>`;
 const infoBox = P=>P.info.length?`<div class="info">${P.info.map(x=>`<p>${x[1]!=null?`${esc(x[0])}：<b>${esc(x[1])}</b>`:esc(x[0])}</p>`).join('')}</div>`:'';
 const nightBox = P=>`${P.seen.length?`<div class="cards">${P.seen.map(s=>fig(s.r,s.t)).join('')}</div>`:''}<div class="info"><p>${esc(P.msg)}</p></div>
   <div class="info"><h3>朝の知らせ</h3>${P.mail.length?P.mail.map(m=>`<p>${esc(m)}</p>`).join(''):'<p>あなたへの知らせはありません。</p>'}</div>`;
