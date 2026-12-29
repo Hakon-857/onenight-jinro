@@ -131,9 +131,11 @@ body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d
 body.pop #zoom{background:#14141f;color:#fff;border:0;border-top:5px solid #37efe4;box-shadow:8px 8px 0 #ff1f86;--soft:#c4c4d6;--gold:#37efe4;--panel:#14141f;--sel:#37efe4}
 body.pop #zoom::backdrop{background:#07070ce0}
 /* ---- テーマ: 宵闇ゴシック（カードの帯のクリーム・深緑・ワイン・紫と、斜めの切り込み） ---- */
-body.dusk{--ar:526/878;--bg:#1a1730;--veil:#14112480;--panel:#1d1930f5;--field:#100e1c;--ink:#f8f0dc;--soft:#cbc2d2;--gold:#ead196;--gold2:#ead19655;--sel:#ead196;--selink:#1a1528;--warn:#ffc27d;--vil:#154a4e;--wolf:#7a2036;--third:#4a2c63}
-body.dusk.day{--bg:#f0dcae;--veil:#f6e9c880;--panel:#fffaecf7;--field:#fffdf6;--ink:#1f182c;--soft:#5b4c60;--gold:#2b2238;--gold2:#2b223844;--sel:#1f182c;--selink:#ead196;--warn:#8c1d35}
-.dusk button{border-radius:0;clip-path:none}
+body.dusk{--ar:526/878;--bg:#1a1730;--veil:#14112466;--panel:#1d1930f5;--field:#100e1c;--ink:#f8f0dc;--soft:#cbc2d2;--gold:#ead196;--gold2:#ead19655;--sel:#ead196;--selink:#1a1528;--warn:#ffc27d;--vil:#154a4e;--wolf:#7a2036;--third:#4a2c63}
+body.dusk.day{--bg:#f0dcae;--veil:#f8edd273;--panel:#fffaecf7;--field:#fffdf6;--ink:#1f182c;--soft:#5b4c60;--gold:#2b2238;--gold2:#2b223844;--sel:#1f182c;--selink:#ead196;--warn:#8c1d35}
+.dusk button{border-radius:0}
+/* 絵の上に直接のる文字を読みやすくする */
+.dusk .mid>h1,.dusk .mid>p,.dusk .mid>h2,.dusk .lead p,.dusk #clock,.dusk summary{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 16px var(--bg)}
 .dusk button.main{border:0;box-shadow:none;padding:13px 34px 13px 46px;color:#fff6e0;background:linear-gradient(105deg,#ead196 20px,#1a1528 21px 24px,#ead196 25px 27px,#7f2039 28px)}
 .dusk button.main:hover:not(:disabled){box-shadow:none;background:linear-gradient(105deg,#fff0c4 20px,#1a1528 21px 24px,#fff0c4 25px 27px,#9c2b49 28px)}
 .dusk .info,.dusk .setup section,.dusk .bar{border:1px solid var(--gold);box-shadow:none;background:linear-gradient(135deg,var(--gold) 13px,transparent 14px) no-repeat,linear-gradient(315deg,var(--gold2) 13px,transparent 14px) no-repeat,var(--panel)}
