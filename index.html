@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&family=Reggae+One&family=Grenze+Gotisch:wght@700&family=Noto+Serif+JP:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
 /* 夜の基調: カード裏面の藍と金 / 昼(body.day): 村人カードの朝焼け */
-:root{color-scheme:dark;--bg:#12142b;--veil:#0f1127b8;--panel:#171a36f0;--field:#0c0e20;--ink:#f7efdc;--soft:#c9c0d3;--gold:#d3ad62;--gold2:#d3ad6266;--sel:#f3dfae;--selink:#2a1830;--warn:#ffc98a;
+:root{color-scheme:dark;--bg:#12142b;--veil:#0f112785;--panel:#171a36f0;--field:#0c0e20;--ink:#f7efdc;--soft:#c9c0d3;--gold:#d3ad62;--gold2:#d3ad6266;--sel:#f3dfae;--selink:#2a1830;--warn:#ffc98a;
 --vil:#143b42;--wolf:#6a1f35;--third:#35224a}
 body.day{color-scheme:light;--bg:#f0d9cf;--veil:#fbeee470;--panel:#fff9eff2;--field:#fffdf8;--ink:#2a1b35;--soft:#63506b;--gold:#a77c33;--gold2:#a77c3366;--sel:#6a1f35;--selink:#fff6e6;--warn:#8c1d2f}
 *{box-sizing:border-box;min-width:0}
@@ -30,6 +30,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <style>
 #scene{position:fixed;inset:0;z-index:-1;background:var(--bg)}
 #scene div{position:absolute;inset:0;background:center/cover no-repeat;animation:fade .8s both}
+/* 背景の絵に直接のる文字を読みやすくするふちどり */
+#app .stack>p,#app .stack>details>summary,.pop.day #app h1{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg),0 0 8px var(--bg),0 0 8px var(--bg)}
 #scene::after{content:"";position:absolute;inset:0;background:var(--veil)}
 @keyframes fade{from{opacity:0}}
 #app{max-width:1080px;margin:0 auto;padding:clamp(24px,5vw,52px) 16px 56px}
@@ -122,7 +124,7 @@ details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:l
 .setup+.stylebox{margin-top:22px}
 /* ---- テーマ: ポップコミック（カードの帯の黒・シアン・ピンク・黄） ---- */
 body.pop{--bg:#0d0d14;--veil:#0d0d1499;--panel:#14141f;--field:#07070c;--ink:#fff;--soft:#c4c4d6;--gold:#37efe4;--gold2:#37efe466;--sel:#37efe4;--selink:#0d0d14;--warn:#ffd52e;--vil:#37efe4;--wolf:#ff1f86;--third:#ffd52e}
-body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d14;--soft:#4a4a5c;--gold:#0d0d14;--gold2:#0d0d1440;--sel:#0d0d14;--selink:#37efe4;--warn:#b8004f}
+body.pop.day{--bg:#fbd97e;--veil:#fbd97e59;--panel:#fff;--field:#fff;--ink:#0d0d14;--soft:#4a4a5c;--gold:#0d0d14;--gold2:#0d0d1440;--sel:#0d0d14;--selink:#37efe4;--warn:#b8004f}
 .pop h1,.pop h2,.pop h3,.pop #clock,.pop .people .r,.pop .card .glyph{font-family:"Noto Sans JP","Hiragino Sans",sans-serif;font-weight:900}
 .pop button{border-radius:0;font-weight:700;box-shadow:inset 0 0 0 1px var(--gold)}
 .pop button.main{border:0;color:#0d0d14;font-weight:700;padding:13px 40px;box-shadow:none;background:linear-gradient(105deg,transparent 12px,#ff1f86 13px calc(100% - 13px),transparent calc(100% - 12px))}
@@ -201,13 +203,13 @@ const IMAGE_EXT  = '.webp';
 /* title=準備・ロビー night=夜 day=議論 vote=投票・処刑・道連れ result_*=結果 */
 const THEMES = {
   tarot: {name:'幻想タロット', note:'藍と金の夜', scenes:{
-    title:       {wide:'title.webp',        tall:'title.webp'},
-    night:       {wide:'night.webp',        tall:'night.webp'},
-    day:         {wide:'day.webp',          tall:'day.webp'},
-    vote:        {wide:'vote.webp',         tall:'vote.webp'},
-    result_vil:  {wide:'result_vil.webp',   tall:'result_vil.webp'},
-    result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf.webp'},
-    result_third:{wide:'result_third.webp', tall:'result_third.webp'},
+    title:       {wide:'title.webp',        tall:'title-tall.webp'},
+    night:       {wide:'night.webp',        tall:'night-tall.webp'},
+    day:         {wide:'day.webp',          tall:'day-tall.webp'},
+    vote:        {wide:'vote.webp',         tall:'vote-tall.webp'},
+    result_vil:  {wide:'result_vil.webp',   tall:'result_vil-tall.webp'},
+    result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf-tall.webp'},
+    result_third:{wide:'result_third.webp', tall:'result_third-tall.webp'},
   }},
   pop: {name:'ポップコミック', note:'黒とネオンの夜', scenes:{
     title:       {wide:'title.webp',        tall:'title-tall.webp'},
