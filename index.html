@@ -69,7 +69,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .lead{display:grid;gap:16px;justify-items:center}.lead h1{font-size:clamp(40px,9vw,68px);line-height:1.15}
 .fan{position:relative;width:min(380px,84vw);aspect-ratio:1.42}
 .fan .card{position:absolute;width:31%;left:34.5%;top:9%;transform-origin:50% 150%;transform:rotate(calc(var(--i)*13deg));box-shadow:0 4px 16px #000a}
-@media(min-width:820px){.hero{grid-template-columns:1fr 1fr;text-align:left;margin-bottom:44px}.lead{justify-items:start;justify-self:end}.fan{width:440px;justify-self:start}}
+@media(min-width:820px){.hero{grid-template-columns:1fr 1fr;text-align:left;margin-bottom:44px}.lead{justify-items:start;justify-self:start}.fan{width:440px;justify-self:end}}
 .setup{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media(min-width:820px){.setup{grid-template-columns:minmax(0,330px) minmax(0,1fr)}}
 .setup section{display:grid;gap:12px;align-content:start}
@@ -108,7 +108,10 @@ details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:l
 .themes .two{display:flex;flex:none}.themes img{display:block;width:52px;height:86px;object-fit:cover}.themes img+img{margin-left:-14px}
 .themes b,.themes small{display:block}.themes small{font-size:14px}
 .themes button[aria-pressed=true]{background:var(--sel);color:var(--selink);outline:3px solid var(--gold);outline-offset:2px}
-.themes button[aria-pressed=true] b::after{content:"（選択中）";font-size:14px;display:inline-block}
+.themes button{position:relative;padding-right:44px}
+.themes button[aria-pressed=true]::after{content:"✓";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:700;font-size:20px}
+.themes b,.themes small,.hint{white-space:nowrap}.hint{margin-top:-8px}
+.setup+.stylebox{margin-top:22px}
 /* ---- テーマ: ポップコミック（カードの帯の黒・シアン・ピンク・黄） ---- */
 body.pop{--ar:524/876;--bg:#0d0d14;--veil:#0d0d1499;--panel:#14141f;--field:#07070c;--ink:#fff;--soft:#c4c4d6;--gold:#37efe4;--gold2:#37efe466;--sel:#37efe4;--selink:#0d0d14;--warn:#ffd52e;--vil:#37efe4;--wolf:#ff1f86;--third:#ffd52e}
 body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d14;--soft:#4a4a5c;--gold:#0d0d14;--gold2:#0d0d1440;--sel:#0d0d14;--selink:#37efe4;--warn:#b8004f}
@@ -117,6 +120,8 @@ body.pop.day{--bg:#ffd52e;--veil:#ffd52e59;--panel:#fff;--field:#fff;--ink:#0d0d
 .pop button.main{border:0;color:#0d0d14;font-weight:700;padding:13px 40px;box-shadow:none;background:linear-gradient(105deg,transparent 12px,#ff1f86 13px calc(100% - 13px),transparent calc(100% - 12px))}
 .pop button.main:hover:not(:disabled){box-shadow:none;background:linear-gradient(105deg,transparent 12px,#ff6bb0 13px calc(100% - 13px),transparent calc(100% - 12px))}
 .pop .info,.pop .setup section,.pop .bar{border:0;border-top:5px solid var(--gold);box-shadow:6px 6px 0 #ff1f86;border-radius:0}
+.pop .info,.pop .setup section{padding:15px 21px 18px}.pop .themes button{padding-block:11px}.pop .themes small{font-weight:400}
+.pop.day .info{padding:16px 18px}
 .pop .bar{box-shadow:none;background:var(--panel)}
 .pop.day .info{border:3px solid #0d0d14;box-shadow:6px 6px 0 #0d0d14}
 .pop .mid>h1::after{content:"";height:12px;padding:0;width:150px;margin-inline:auto;background:linear-gradient(105deg,transparent 6px,#ff1f86 7px 98px,transparent 99px 106px,#ff1f86 107px 116px,transparent 117px 124px,var(--gold) 125px 130px,transparent 131px)}
@@ -164,7 +169,7 @@ const IMAGE_DIR  = 'images/';
 const IMAGE_EXT  = '.webp';
 /* title=準備・ロビー night=夜 day=議論 vote=投票・処刑・道連れ result_*=結果 */
 const THEMES = {
-  tarot: {name:'幻想タロット', note:'藍と金の、静かな夜', scenes:{
+  tarot: {name:'幻想タロット', note:'藍と金の夜', scenes:{
     title:       {wide:'title.webp',        tall:'title.webp'},
     night:       {wide:'night.webp',        tall:'night.webp'},
     day:         {wide:'day.webp',          tall:'day.webp'},
@@ -173,7 +178,7 @@ const THEMES = {
     result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf.webp'},
     result_third:{wide:'result_third.webp', tall:'result_third.webp'},
   }},
-  pop: {name:'ポップコミック', note:'黒とネオンの、騒がしい夜', scenes:{
+  pop: {name:'ポップコミック', note:'黒とネオンの夜', scenes:{
     title:       {wide:'title.webp',        tall:'title-tall.webp'},
     night:       {wide:'night.webp',        tall:'night-tall.webp'},
     day:         {wide:'day.webp',          tall:'day-tall.webp'},
@@ -182,7 +187,7 @@ const THEMES = {
     result_wolf: {wide:'result_wolf.webp',  tall:'result_wolf-tall.webp'},
     result_third:{wide:'result_third.webp', tall:'result_third-tall.webp'},
   }},
-  dusk: {name:'宵闇ゴシック', note:'影と深紅の、不穏な夜', scenes:{
+  dusk: {name:'宵闇ゴシック', note:'影と深紅の夜', scenes:{
     title:       {wide:'title.webp',        tall:'title-tall.webp'},
     night:       {wide:'night.webp',        tall:'night-tall.webp'},
     day:         {wide:'day.webp',          tall:'day-tall.webp'},
@@ -819,7 +824,7 @@ const btn = (a,label,cls='',extra='')=>`<button type="button" id="b-${a}" data-a
 const choice = (v,label)=>`<button type="button" id="c-${v}" data-a="pick" data-v="${v}" aria-pressed="${String(pick)===String(v)}">${label}</button>`;
 const themePick = ()=>`<div class="themes" role="group" aria-label="絵柄">${Object.entries(THEMES).map(([k,t])=>`<button type="button" id="t-${k}" data-a="theme" data-v="${k}" aria-pressed="${k===themeId()}"><span class="two">${img('werewolf',0,k)}${img('seer',0,k)}</span><span><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>`;
 const reduceNote = ()=>C.reduce?'<p class="small soft">この中の1枚が、村人に変わっているかもしれません。</p>':'';
-const RULES = {one:['ワンナイト人狼','一夜だけの短期決戦。3〜12人'],long:['普通の人狼','夜と昼をくり返して決着まで。4〜16人']};
+const RULES = {one:['ワンナイト人狼','一夜だけの短期決戦。3〜12人'],long:['普通の人狼','夜と昼をくり返す。4〜16人']};
 const rulePick = ()=>`<div class="themes" role="group" aria-label="ルール">${Object.entries(RULES).map(([k,t])=>`<button type="button" id="r-${k}" data-a="mode" data-v="${k}" aria-pressed="${k===(isLong()?'long':'one')}"><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div>`;
 const pickers = i=>others(i).map(j=>choice(j,name(j))).join('');
 const recipe = ()=>roleList().filter(r=>D()[r.id]).map(r=>`${r.name}${D()[r.id]>1?'×'+(+D()[r.id]):''}`).join('、');
@@ -857,25 +862,25 @@ function vSetup(){
    :`${C.names.map((x,i)=>`<div class="name"><input id="n-${i}" data-n="${i}" maxlength="12" aria-label="${i+1}人目の名前" value="${esc(x)}"><button type="button" id="d-${i}" data-a="del" data-v="${i}" aria-label="${i+1}人目を外す" ${n<=3?'disabled':''}>×</button></div>`).join('')}
     ${btn('add','メンバーを追加','',n>=maxP()?'disabled':'')}`;
   return `${on?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">オンラインの部屋</h1><p>メンバーがそろったら、配役を決めて始めよう。部屋主はこの画面を閉じないでね。</p></div>`
-  :`<div class="hero"><div class="lead"><h1 tabindex="-1">${isLong()?'人狼<br>ゲーム':'ワンナイト<br>人狼'}</h1><p>${isLong()?'夜が来るたび、誰かが消える。狼を見つけ出すまで、村の夜は明けない。':'たった一夜。月が沈むまでに、村にひそむ狼を見つけ出せ。'}</p><div class="row" style="justify-content:inherit">${btn('online','オンラインで遊ぶ','main')}</div><p class="small soft">下の設定からは、1台の端末を回して遊べます。</p></div>
+  :`<div class="hero"><div class="lead"><h1 tabindex="-1">${isLong()?'人狼<br>ゲーム':'ワンナイト<br>人狼'}</h1><p>${isLong()?'狼を見つけるまで、村の夜は明けない。':'月が沈むまでに、村にひそむ狼を探せ。'}</p><div class="row" style="justify-content:inherit">${btn('online','オンラインで遊ぶ','main')}</div><p class="small soft">下の設定からは、1台の端末を回して遊べます。</p></div>
   <div class="fan" aria-hidden="true">${(isLong()?['fated','medium','werewolf','dreamer','batvamp']:['redhood','seer','werewolf','thief','bigwolf']).map((x,i)=>card(x).replace('style="',`style="--i:${i-2};`)).join('')}</div></div>`}
-  <section class="info stylebox">${on?'<p class="small soft">ここで選んだルールと絵柄が、参加者全員に反映されます。</p>':''}<h2>ルール</h2>${rulePick()}<h2>絵柄</h2>${themePick()}</section>${isLong()?scoreBox():''}
+  <section class="info stylebox">${on?'<p class="small soft">ここで選んだルールと絵柄が、参加者全員に反映されます。</p>':''}<h2>ルール</h2>${rulePick()}<h2>絵柄</h2>${themePick()}</section>
   <div class="setup"><section><h2>メンバー ${n}人</h2>${members}
   <h2 style="margin-top:16px">ルール設定</h2>
   <label class="opt">議論の時間<select id="o-minutes" data-o="minutes">${[1,2,3,4,5,7,10].map(m=>`<option value="${m}" ${m===C.minutes?'selected':''}>${m}分</option>`).join('')}</select></label>
-  ${isLong()?`${[['firstSeer','第1夜の占い',{random:'人間を知る',choose:'自分で占う',none:'占いなし'},n<8?'人数が少ないときは「占いなし」がおすすめ。':'10人前後なら「人間を知る」がおすすめ。'],
-    ['vstyle','投票スタイル',{same:'いっせい投票',seat:'席順投票',free:'自由投票',anon:'匿名投票'},{same:'全員がこっそり投票し、開票で公開します。',seat:'最後に死亡した人の次の席から、順番に公開で投票します。',free:'投票したい人から、公開で投票します。',anon:'誰が誰に入れたかは、最後まで公開しません。'}[C.vstyle]],
-    ['tie','決選投票も同数のとき',{none:'処刑なし',random:'ランダム処刑',choose:'選択式'},{none:'その日の処刑はありません。',random:'決選投票の対象者から、くじ引きで1人を処刑します。',choose:'くじ引きか処刑なしかを、その場の多数決で決めます。'}[C.tie]]
-    ].map(([k,t,o,h])=>`<label class="opt">${t}<select id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft">${h}</p>`).join('')}
-  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落した人の答え確認をスキップする',1],['reguard','狩人が同じ人を続けて守れる'],['bakery','パン屋の特別イベント']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換時に見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
-  <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>
-  <label class="opt"><input type="checkbox" id="o-martyr" data-o="martyr" ${C.martyr?'checked':''}>平和村で処刑が出たら、処刑された人だけの勝ち</label>`}
-  ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると、勝った人の勝利点が2倍になります。</p>`:''}
   <label class="opt"><input type="checkbox" id="o-auto" data-o="auto" ${C.auto?'checked':''}>時間切れで自動的に投票へ</label>
+  ${isLong()?`${[['firstSeer','第1夜の占い',{random:'人間を知る',choose:'自分で占う',none:'占いなし'},n<8?'少人数なら「占いなし」がおすすめ':'10人前後なら「人間を知る」推奨'],
+    ['vstyle','投票スタイル',{same:'いっせい投票',seat:'席順投票',free:'自由投票',anon:'匿名投票'},{same:'全員でこっそり投票し、開票で公開',seat:'脱落者の次の席から順番に公開投票',free:'投票したい人から順に公開投票',anon:'誰が誰に入れたかは非公開'}[C.vstyle]],
+    ['tie','決選も同数のとき',{none:'処刑なし',random:'ランダム処刑',choose:'選択式'},{none:'その日は誰も処刑しない',random:'対象者からくじ引きで1人を処刑',choose:'くじ引きか処刑なしかを多数決'}[C.tie]]
+    ].map(([k,t,o,h])=>`<label class="opt">${t}<select id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft hint">${h}</p>`).join('')}
+  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる'],['bakery','パン屋の特別イベント']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換時に見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
+  <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>
+  <label class="opt"><input type="checkbox" id="o-martyr" data-o="martyr" ${C.martyr?'checked':''}>平和村で処刑された人だけが勝つ</label>`}
+  ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると勝利点が2倍</p>`:''}
   </section><section><h2>役職カード</h2>
   <div class="row">${btn('basic','基本セット')}${btn('rich','にぎやかセット')}${btn('chaos','ランダム')}</div>
   ${Object.keys(TEAM).map(k=>`<h3 class="team" style="--t:var(--${k})">${TEAM[k]}</h3><div class="roles">${roleList().filter(r=>teamOf(r.id)===k).map(r=>{const c=deck[r.id]||0;return `<div class="role ${c?'':'off'}">${zoomCard(r.id)}<p class="n">${r.name}</p><div class="count"><button type="button" id="m-${r.id}" data-a="minus" data-v="${r.id}" aria-label="${r.name}を減らす" ${c?'':'disabled'}>−</button><output>${c}</output><button type="button" id="p-${r.id}" data-a="plus" data-v="${r.id}" aria-label="${r.name}を増やす">＋</button></div></div>`}).join('')}</div>`).join('')}
-  </section></div><div style="margin-top:28px">${book()}</div>
+  </section></div>${isLong()?scoreBox():''}<div style="margin-top:28px">${book()}</div>
   <div class="bar"><div><b>${t} / ${need()}枚</b> ${d?`<span class="warn">${d>0?`あと${d}枚足りません`:`${-d}枚多いです`}</span>`:''}${w.map(x=>`<p class="small warn">${x}</p>`).join('')}</div>${btn('start','ゲーム開始','main',d||stop?'disabled':'')}</div>`;
 }
 const vEntry = ()=>`<div class="stack mid"><h1 tabindex="-1">オンラインで遊ぶ</h1><p>それぞれの端末から参加します。会話はDiscordなどの通話でどうぞ。</p>
