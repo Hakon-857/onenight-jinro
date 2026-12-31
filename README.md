@@ -10,6 +10,8 @@
 
 遊ぶ: https://hakon-857.github.io/onenight-jinro/
 
+BGMと効果音は、ブラウザの中で合成しています（音声ファイルなし）。自分の曲に差し替えるときは、`index.html` の `BGM_FILES` にファイルの場所を書きます。
+
 手元で動かすときは、`images` フォルダも一緒に置いて `index.html` を開きます。画像の構成は [images/README.md](images/README.md) を見てください。
 
 役職とルールは https://jinro-home.com/roles を参考にしています。
