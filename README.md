@@ -10,8 +10,29 @@
 
 遊ぶ: https://hakon-857.github.io/onenight-jinro/
 
-BGMと効果音は、ブラウザの中で合成しています（音声ファイルなし）。自分の曲に差し替えるときは、`index.html` の `BGM_FILES` にファイルの場所を書きます。
+BGMと効果音は、ブラウザの中で合成しています（音声ファイルなし）。自分の曲に差し替えるときは、`js/config.js` の `BGM_FILES` にファイルの場所を書きます。
 
-手元で動かすときは、`images` フォルダも一緒に置いて `index.html` を開きます。画像の構成は [images/README.md](images/README.md) を見てください。
+手元で動かすときは、フォルダごとダウンロードして `index.html` を開きます。画像の構成は [images/README.md](images/README.md) を見てください。
 
 役職とルールは https://jinro-home.com/roles を参考にしています。
+
+## ファイル構成
+
+ビルドは不要です。`index.html` が次のファイルを順番に読み込みます。
+
+| ファイル | 中身 |
+|---|---|
+| `css/style.css` | 全体の見た目（幻想タロットの配色が基本） |
+| `css/themes.css` | ポップコミックと宵闇ゴシックの見た目 |
+| `js/config.js` | 絵柄、BGMファイル、オンラインの接続先、最大人数 |
+| `js/roles.js` | 役職の一覧、説明文、おまかせ配役 |
+| `js/state.js` | 共通の小さな関数と、ゲーム全体の状態 |
+| `js/game-one.js` | ワンナイト人狼の進行と勝敗判定 |
+| `js/game-long.js` | 普通の人狼の進行と勝敗判定 |
+| `js/online.js` | オンライン対戦 |
+| `js/ui.js` | 画面の組み立て |
+| `js/sound.js` | BGMと効果音 |
+| `js/main.js` | 描画、ボタンの操作、起動 |
+
+- 読み込む順番に意味があるので、`index.html` の `<script>` は並べ替えないでください。
+- `css` や `js` を直したら、`index.html` の `?v=` の数字も全部まとめて変えます。変えないと、遊ぶ人のブラウザに古いファイルが残ることがあります。

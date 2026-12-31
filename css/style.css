@@ -1,0 +1,127 @@
+/* 全体の見た目（幻想タロットの配色が基本） */
+
+/* 夜の基調: カード裏面の藍と金 / 昼(body.day): 村人カードの朝焼け */
+:root{color-scheme:dark;--bg:#12142b;--veil:#0f112785;--panel:#171a36f0;--field:#0c0e20;--ink:#f7efdc;--soft:#c9c0d3;--gold:#d3ad62;--gold2:#d3ad6266;--sel:#f3dfae;--selink:#2a1830;--warn:#ffc98a;
+--vil:#143b42;--wolf:#6a1f35;--third:#35224a}
+body.day{color-scheme:light;--bg:#f0d9cf;--veil:#fbeee470;--panel:#fff9eff2;--field:#fffdf8;--ink:#2a1b35;--soft:#63506b;--gold:#a77c33;--gold2:#a77c3366;--sel:#6a1f35;--selink:#fff6e6;--warn:#8c1d2f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.serif{font-family:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:700;line-height:1.3;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(30px,6.4vw,46px);font-weight:900}h2{font-size:23px}h3{font-size:18px}p{margin:0}h1:focus{outline:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:46px;padding:8px 18px;border:1px solid var(--gold);border-radius:3px;background:var(--panel);cursor:pointer;transition:background .15s}
+button:hover:not(:disabled){background:color-mix(in srgb,var(--gold) 26%,var(--panel))}
+button.main{background:#7a2039;color:#fff6e6;font-weight:700;padding:12px 30px;box-shadow:inset 0 0 0 3px #7a2039,inset 0 0 0 4px #d3ad6299}
+button.main:hover:not(:disabled){background:#7a2039;box-shadow:inset 0 0 0 3px #7a2039,inset 0 0 0 4px #ffe3a0}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+#scene div{position:absolute;inset:0;background:center/cover no-repeat;animation:fade .8s both}
+/* 絵（3:2）より横長の画面: 絵は全体を見せて、余った左右には鏡写しの続きをつなぐ */
+@media (min-aspect-ratio:3/2){
+#scene div{inset:0 auto 0 50%;aspect-ratio:3/2;margin-left:-75vh;margin-left:-75dvh;background-size:101.2% 101.2%}
+#scene div::before,#scene div::after{content:"";position:absolute;inset:0;background:inherit;transform:scaleX(-1)}
+#scene div::before{left:calc(-100% + 1px);right:calc(100% - 1px)}#scene div::after{left:calc(100% - 1px);right:calc(-100% + 1px)}
+}
+/* 背景の絵に直接のる文字を読みやすくするふちどり */
+#app .stack>p,#app .stack>details>summary,.pop.day #app h1{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 5px var(--bg),0 0 5px var(--bg),0 0 8px var(--bg),0 0 8px var(--bg)}
+#scene::after{content:"";position:absolute;inset:0;background:var(--veil)}
+@keyframes fade{from{opacity:0}}
+#app{max-width:1080px;margin:0 auto;padding:clamp(6px,1.4vw,14px) 16px 56px}
+#top{max-width:1080px;margin:0 auto;padding:8px 16px 0;display:flex;justify-content:flex-end}
+#sound{position:relative;width:auto;border:0;padding:0;z-index:5}
+#sound summary{list-style:none;display:grid;place-items:center;min-height:44px;min-width:96px;padding:0 14px;font-size:15px;text-shadow:none;background:var(--panel);border:1px solid var(--gold2)}
+#sound summary::-webkit-details-marker{display:none}
+.pop-up{position:absolute;right:0;top:calc(100% + 6px);width:min(280px,calc(100vw - 32px));display:grid;gap:12px;padding:12px 18px 18px;background:linear-gradient(var(--panel),var(--panel)),var(--bg);border:1px solid var(--gold);box-shadow:0 10px 30px #0008}
+.pop-up label:not(.opt){display:grid;grid-template-columns:4em 1fr;align-items:center;gap:10px}.pop-up input[type=range]{width:100%;height:32px;accent-color:#a83352;background:none}
+.stack{display:grid;gap:22px}.mid{max-width:640px;margin-inline:auto;text-align:center;justify-items:center}
+/* 見出し下の飾り罫（カード名の帯と同じ菱形） */
+.mid>h1::after{content:"◆";display:block;font-size:10px;line-height:1;color:var(--gold);margin-top:14px;padding-block:3px;background:linear-gradient(90deg,transparent,var(--gold) 45%,transparent 45% 55%,var(--gold) 55%,transparent) center/min(100%,300px) 1px no-repeat}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.mid .row{justify-content:center}
+.soft{color:var(--soft)}.small{font-size:14px}.warn{color:var(--warn);font-weight:700}
+.info,.setup section{background:var(--panel);border:1px solid var(--gold);box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--gold2);padding:18px 20px;width:100%;text-align:left}
+.info p+p{margin-top:6px}.info h3{margin-bottom:4px}.info b{font-weight:700}
+/* 役職カード（画像は枠と名前つき 534×874） */
+.card{position:relative;width:100%;aspect-ratio:526/878;overflow:hidden;color:#fff6e6;background:var(--c);display:block;box-shadow:0 6px 18px #0007}
+.card.big{width:min(272px,68vw);box-shadow:0 14px 40px #000a}
+.card .glyph{position:absolute;inset:0 0 12%;display:grid;place-items:center;font:700 48px "Noto Serif JP",serif}
+.card.big .glyph{font-size:104px}
+.card>b{position:absolute;inset:auto 0 0;min-height:12%;display:grid;place-items:center;font-size:13px;border-top:1px solid #d3ad62}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.card.back{--c:#141a3c}
+.flip{perspective:1200px}.flip .in{position:relative;transform-style:preserve-3d;animation:flip 1s .15s cubic-bezier(.3,.1,.2,1) both}
+.flip .in>*{backface-visibility:hidden}.flip .in>.back{position:absolute;inset:0;transform:rotateY(180deg)}
+@keyframes flip{from{transform:rotateY(180deg)}}
+.cards{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.cards figure{margin:0;width:136px}figcaption{text-align:center;overflow-wrap:anywhere;margin-top:8px;line-height:1.4}figcaption span{display:block;font-size:14px;color:var(--soft)}
+.cardbtn{all:unset;display:block;width:100%;cursor:pointer;transition:transform .2s}.cardbtn:hover{transform:translateY(-4px)}.cardbtn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;width:100%}
+.choices button{overflow-wrap:anywhere;min-height:52px}.choices button[aria-pressed=true]{background:var(--sel);color:var(--selink);font-weight:700;box-shadow:inset 0 0 0 3px var(--sel),inset 0 0 0 4px #a77c33}
+
+#zoom{background:#171a36;color:#f7efdc;border:1px solid #d3ad62;box-shadow:inset 0 0 0 4px #171a36,inset 0 0 0 5px #d3ad6266;padding:24px;max-width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;--soft:#c9c0d3;--gold:#d3ad62;--panel:#171a36}
+#zoom::backdrop{background:#080918d9}
+#zoom .z{display:grid;gap:22px;justify-items:center}@media(min-width:620px){#zoom .z{grid-template-columns:272px 1fr;align-items:center;justify-items:start}}
+#zoom .z>div:last-child{display:grid;gap:12px;justify-items:start}
+.hero{display:grid;gap:22px;align-items:center;margin-bottom:34px;text-align:center;justify-items:center}
+.lead{display:grid;gap:16px;justify-items:center}.lead h1{font-size:clamp(40px,9vw,68px);line-height:1.15}
+.fan{position:relative;width:min(380px,84vw);aspect-ratio:1.42}
+.fan .card{position:absolute;width:31%;left:34.5%;top:9%;transform-origin:50% 150%;transform:rotate(calc(var(--i)*13deg));box-shadow:0 4px 16px #000a}
+@media(min-width:820px){.hero{grid-template-columns:1fr 1fr;text-align:left;margin-bottom:44px}.lead{justify-items:start;justify-self:start}.fan{width:440px;justify-self:end}}
+.setup{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:820px){.setup{grid-template-columns:minmax(0,330px) minmax(0,1fr)}}
+.setup section{display:grid;gap:12px;align-content:start}
+.name{display:flex;gap:8px}.name input,.field input,select{min-height:46px;font-size:16px;padding:6px 12px;border-radius:3px;border:1px solid var(--gold);background:var(--field)}.name input{flex:1}
+.name button{padding:0;width:46px}
+.name .who{flex:1;align-self:center;overflow-wrap:anywhere}.code{font:700 40px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em}
+.field{display:grid;gap:6px;width:100%;text-align:left}.field input{font-size:18px;min-height:50px}
+label.opt{display:flex;gap:10px;align-items:center;min-height:46px}label.opt input{width:22px;height:22px;flex:none;accent-color:#a83352}
+select{padding:4px 8px}label.opt select{margin-left:auto}label.opt input.num{width:84px;height:46px;margin-left:auto;padding:4px 10px;font-size:16px;text-align:right;color:inherit;background:var(--field);border:1px solid var(--gold);border-radius:3px}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rank li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:10px;overflow-wrap:anywhere}label.opt:has(select){flex-wrap:wrap}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:20px 14px}
+.role.off .card{filter:grayscale(.75) brightness(.55)}.role .n{text-align:center;margin-top:8px;font-size:15px;line-height:1.3}
+.team{display:flex;align-items:center;gap:12px;margin-top:14px;padding:7px 14px;background:var(--t);color:#fff6e6;border:1px solid #d3ad62}
+.count{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.count button{width:44px;min-height:44px;padding:0;font-size:20px}.count output{font-weight:700;font-size:20px}
+.bar{position:sticky;bottom:0;background:linear-gradient(var(--panel),var(--panel)),var(--bg);border:1px solid var(--gold);margin-top:24px;padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;z-index:2}
+#clock{font:900 clamp(88px,24vw,172px)/1 "Noto Serif JP",serif;font-variant-numeric:tabular-nums}#clock.end{color:var(--warn)}
+ul{list-style:none;margin:0;padding:0}
+.tally{display:grid;gap:14px}.tally li{display:grid;gap:4px}
+.tally .t{display:flex;justify-content:space-between;gap:12px}.track{height:12px;background:var(--field);border:1px solid var(--gold2)}.track i{display:block;height:100%;background:linear-gradient(90deg,#7a2039,#c2506a)}
+.people{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.people li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:6px 16px;align-items:center;background:var(--panel);border:1px solid var(--gold2);padding:12px}
+.people .won{border:2px solid var(--gold);box-shadow:0 0 26px #d3ad6255}.people li:not(.won) .card{filter:saturate(.35) brightness(.75)}
+.people b{display:inline-block}.people .card>b{display:grid;font-size:9px;padding:2px}.people .r{font:900 20px "Noto Serif JP",serif}.people li:not(.won) .r{color:var(--soft);font-weight:700}
+details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:left}summary{min-height:46px;cursor:pointer;font-weight:700;padding-top:10px}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px 26px;padding-top:8px}.book>div{display:grid;grid-template-columns:78px 1fr;gap:14px;align-items:start}.book p{line-height:1.6;font-size:15px}
+#book[open],#memo[open]{background:var(--panel);padding:6px 18px 20px}
+
+/* 絵がまだない役職の仮カード */
+.card .glyph{box-shadow:inset 0 0 0 2px #0d0d14,inset 0 0 0 3px #d3ad62}
+.reveal{display:grid;gap:10px;justify-items:center}.reveal .cardbtn{width:auto}
+.detail{display:grid;gap:4px;margin:0;font-size:15px;line-height:1.65}.detail dt{font-weight:700;color:var(--gold);margin-top:6px}.detail dd{margin:0;white-space:pre-line}
+@media(max-width:619px){#zoom .card.big{width:150px}}
+/* ---- この村の役職・参加者の一覧 ---- */
+.deck{display:flex;flex-wrap:wrap;gap:12px 8px;justify-content:center;margin-top:10px}
+.deck figure{margin:0;width:clamp(50px,14.2vw,74px)}.deck figcaption{font-size:12px;margin:5px -4px 0;line-height:1.3}.deck+p{margin-top:14px!important}
+.deck .card{box-shadow:0 3px 8px #0006}.deck .card .glyph{font-size:22px}.deck .card>b{font-size:8px}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:8px;margin-top:8px}
+.members li{display:grid;align-content:center;min-height:44px;padding:6px 12px;border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);overflow-wrap:anywhere;line-height:1.35}
+.members small{font-size:12px;color:var(--soft)}.members .out{border-left-color:var(--gold2);background:none}.members .out b{font-weight:400;color:var(--soft);text-decoration:line-through}
+/* ---- シークレット配役 ---- */
+.secret{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 0 18px}
+.backs{display:flex;justify-content:center;width:100%;max-width:420px;margin-bottom:10px}.backs .card{width:23%;flex:none;margin-inline:-3%}
+.backs .card:nth-child(1){transform:rotate(-9deg) translateY(10px)}.backs .card:nth-child(2){transform:rotate(-4deg) translateY(2px)}.backs .card:nth-child(4){transform:rotate(4deg) translateY(2px)}.backs .card:nth-child(5){transform:rotate(9deg) translateY(10px)}
+#b-secret[aria-pressed=true]{background:var(--sel);color:var(--selink);font-weight:700}
+/* ---- ルールと絵柄の選択欄 ---- */
+.stylebox{display:grid;gap:12px;margin-bottom:22px}
+.themes{display:grid;gap:12px;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.themes button{display:flex;align-items:center;gap:16px;text-align:left;padding:12px 16px}
+.themes .two{display:flex;flex:none}.themes img{display:block;width:52px;height:86px;object-fit:cover}.themes img+img{margin-left:-14px}
+.themes b,.themes small{display:block}.themes small{font-size:14px}
+.themes button[aria-pressed=true]{background:var(--sel);color:var(--selink);outline:3px solid var(--gold);outline-offset:2px}
+.themes button{position:relative;padding-right:44px}
+.themes button[aria-pressed=true]::after{content:"✓";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:700;font-size:20px}
+.themes b,.themes small,.hint{white-space:nowrap}.hint{margin-top:-8px}
+.setup+.stylebox{margin-top:22px}
