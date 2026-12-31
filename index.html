@@ -260,7 +260,7 @@ const ROLES = [
  {id:'madman', name:'狂人', team:'wolf', glyph:'狂', text:'人狼の味方。ただし誰が人狼かはわからない。自分は処刑されてもOK。平和村では村人陣営になる。'},
  {id:'bigwolf', name:'大狼', team:'wolf', glyph:'大', night:'big', wolf:true, seen:true, text:'仲間の人狼に加えて、墓地の2枚もわかる。'},
  {id:'thiefwolf', name:'怪盗オオカミ', team:'wolf', glyph:'影', night:'swap', wolf:true, text:'ほかの人と役職を交換できる人狼。交換しなければ人狼陣営のまま。相手は交換されたことに気づかない。'},
- {id:'hanged', name:'吊人', team:'third', glyph:'吊', text:'処刑されるか、道連れで死ぬと単独勝利。'},
+ {id:'hanged', name:'吊人', team:'third', glyph:'吊', text:'処刑されるか、狩人の道連れで死ぬと単独勝利。'},
  {id:'killer', name:'シリアルキラー', team:'third', glyph:'殺', text:'1票でも入れられたら単独勝利。'},
 ];
 /* 普通の人狼だけに出る役職 */
@@ -275,8 +275,8 @@ for(const [id,name,team,glyph] of [
 const LONG = {
  villager:'特別な力はなし。話し合いと投票で人狼を追い出そう。',
  seer:'毎晩1人を占い、「人間」「人狼」「吸血鬼」のどれかを知る。',
- medium:'新しく亡くなった人が、人狼だったかどうかを知る。大狼も見抜ける。',
- greatmedium:'霊媒師の力に加えて、人狼以外の死者を1度だけ降霊し、その役職に変身できる。',
+ medium:'直前に処刑された人が、人狼だったかどうかを知る。',
+ greatmedium:'霊媒師の力に加えて、死者を1度だけ降霊し、その役職に変身できる。',
  darkmedium:'霊媒師の力を持つ。投票で処刑されると、その夜に亡霊となって狩人とコスプレイヤーを襲う。',
  oracle:'最初の夜に、人狼でも吸血鬼でもない人間を1人知る。',
  dreamer:'毎晩1人を選び、「人間」か「人狼」かを夢で見る。ただし、3回に1回は間違った夢を見る。',
@@ -291,7 +291,7 @@ const LONG = {
  baker:'生きているあいだ、毎朝おいしいパンを焼いたことがみんなに知らされる。パン屋が全員いなくなると、それも知らされる。',
  mayor:'昼の投票が2票分になる。',
  werewolf:'毎晩、仲間と1人を選んで襲う。人狼の数が人間と同数になれば勝ち。',
- bigwolf:'人狼の仲間。占われても「人間」と出る。',
+ bigwolf:'毎晩、仲間と1人を選んで襲う。夜に自分へ近づいた人は、みんな命を落とす。',
  madman:'人狼の味方をする人間。誰が人狼かは知らない。',
  mentalist:'人狼の味方をする人間。誰が人狼かを知っているが、人狼からは気づかれない。',
  paparazzi:'人狼の味方をする人間。毎晩1人を調べて、人狼か占い師かそれ以外かを知る。',
@@ -323,27 +323,29 @@ const PRESETS = {
 };
 
 /* ---------- 判定ロジック（画面に依存しない） ---------- */
-/* votes[i] = 投票先の番号 / -1 = 平和村を願う */
+/* votes[i] = 投票先の番号 / -1 = 平和村 / -2 = 棄権（飛ばされた人）。平和村が単独で最多なら処刑なし */
 function countVotes(cur, votes){
   const got = cur.map(()=>0);
-  votes.forEach((t,i)=>{ if(t>=0) got[t] += cur[i]==='mayor' ? 2 : 1; });
+  let peace = 0;
+  votes.forEach((t,i)=>{ const w = cur[i]==='mayor' ? 2 : 1; if(t>=0) got[t] += w; else if(t===-1) peace += w; });
   const max = Math.max(...got), same = got.every(v=>v===got[0]);
-  return {got, executed: same ? [] : got.flatMap((v,i)=>v===max?[i]:[])};
+  return {got, peace, executed: same || peace>max ? [] : got.flatMap((v,i)=>v===max?[i]:[])};
 }
-/* dead = 処刑+道連れ / redHit = 人狼の道連れが赤ずきんに当たったか */
-function judge({cur, got, executed, dead, redHit, martyr}){
+/* dead = 処刑+道連れ / taken = 人狼に道連れにされた人（吊人でも勝てない） / redHit = 人狼の道連れが赤ずきんに当たったか */
+function judge({cur, got, executed, dead, redHit, taken}){
   const who = f => cur.flatMap((r,i)=>f(r,i)?[i]:[]);
   const vil = r => R[r].team==='vil', wolfTeam = r => R[r].team==='wolf';
-  if(dead.some(i=>cur[i]==='hanged'))
-    return {title:'吊人の勝ち', why:'吊人が命を落としたので、吊人の単独勝利。', win:who((r,i)=>r==='hanged'&&dead.includes(i))};
+  const hung = who((r,i)=>r==='hanged'&&dead.includes(i)&&i!==taken);
+  if(hung.length)
+    return {title:'吊人の勝ち', why:'吊人が処刑か狩人の道連れで命を落としたので、吊人の単独勝利。', win:hung};
   if(cur.some((r,i)=>r==='killer'&&got[i]>0))
     return {title:'シリアルキラーの勝ち', why:'シリアルキラーに票が入ったので、シリアルキラーの単独勝利。', win:who((r,i)=>r==='killer'&&got[i]>0)};
   if(redHit)
     return {title:'人狼陣営の勝ち', why:'処刑された人狼が、赤ずきんを見抜いて道連れにした。', win:who(wolfTeam)};
   if(!cur.some(r=>R[r].wolf)){
-    if(martyr && executed.length)
+    if(executed.length)
       return {title:'処刑された人の勝ち', why:'人狼のいない平和村で処刑が出たので、処刑された人だけが勝利。', win:[...executed]};
-    return {title:'村人陣営の勝ち', why:'場に人狼はいなかった。平和村なので村人陣営の勝利（狂人もこちら側）。', win:who(r=>vil(r)||r==='madman')};
+    return {title:'村人陣営の勝ち', why:'場に人狼はいなかった。誰も処刑しなかったので村人陣営の勝利（狂人もこちら側）。', win:who(r=>vil(r)||r==='madman')};
   }
   if(dead.some(i=>R[cur[i]].wolf))
     return {title:'村人陣営の勝ち', why:'人狼を仕留めた。', win:who(vil)};
@@ -372,7 +374,7 @@ const load = (st,k)=>{try{return JSON.parse(window[st].getItem(k))}catch{return 
 const store = (st,k,v)=>{try{window[st].setItem(k,JSON.stringify(v))}catch{}};
 const tally = list=>{const c={};list.forEach(r=>c[r]=(c[r]||0)+1);return c};
 
-let base = {names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'], roles:tally(PRESETS.basic.slice(0,6)), minutes:3, disguise:true, martyr:false, show:'now', auto:false,
+let base = {names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'], roles:tally(PRESETS.basic.slice(0,6)), minutes:3, disguise:true, show:'now', auto:false,
   mode:'one', lroles:null, secret:false, firstSeer:'random', firstKill:false, reguard:false, ghost:false, reduce:false, vstyle:'same', tie:'none', pt:{vil:10,wolf:15,third:20,live:1,first:3}, ...load('localStorage','onw-config')};
 if(JSON.stringify(base.pt)==='{"vil":10,"wolf":15,"third":20,"live":1,"first":5}') base.pt.first=3;      // 旧バージョンの初期値を本家に合わせる
 base.roles=Object.fromEntries(Object.entries(base.roles).filter(([k])=>R[k]&&!R[k].long));   // ワンナイトから外した役職を取り除く
@@ -445,7 +447,7 @@ const remain = g=>Math.max(0,g.pausedLeft??g.deadline-Date.now());
 function pauseDay(g){if(g.pausedLeft==null)g.pausedLeft=remain(g);else{g.deadline=Date.now()+g.pausedLeft;g.pausedLeft=null}}
 function plusDay(g){if(g.pausedLeft==null)g.deadline=Date.now()+remain(g)+6e4;else g.pausedLeft+=6e4}
 function openVotes(g){
-  Object.assign(g,countVotes(g.cur,g.votes)); g.dead=[...g.executed]; g.redHit=false; g.screen='open'; g.queue=[]; g.wolfPicks=[];
+  Object.assign(g,countVotes(g.cur,g.votes)); g.dead=[...g.executed]; g.redHit=false; g.taken=null; g.screen='open'; g.queue=[]; g.wolfPicks=[];
   g.double=g.cur.flatMap((r,i)=>r==='mayor'?[i]:[]);
   if(g.executed.length<C.names.length){
     if(g.cur.includes('redhood')) g.executed.filter(i=>R[g.cur[i]].wolf).forEach(i=>g.queue.push({i,k:'wolf'}));
@@ -459,14 +461,14 @@ function doPick(g,v){
     if(v>=0) g.wolfPicks.push(v);
     if(!g.queue.some(x=>x.k==='wolf')&&g.wolfPicks.length){      // 人狼全員が選んだら多数決（同数は抽選）
       const c=tally(g.wolfPicks), m=Math.max(...Object.values(c)), top=Object.keys(c).filter(x=>c[x]===m), t=+top[rnd(top.length)];
-      g.dead.push(t); g.redHit=g.cur[t]==='redhood'; g.log.push(`処刑された人狼が${C.names[t]}を道連れにした`);
+      g.dead.push(t); g.taken=t; g.redHit=g.cur[t]==='redhood'; g.log.push(`処刑された人狼が${C.names[t]}を道連れにした`);
     }
   }else if(v>=0){g.dead.push(v);g.log.push(`${C.names[q.i]}（狩人）が${C.names[v]}を道連れにした`)}
   advance(g);
 }
 function advance(g){
   if(g.queue.length&&g.dead.length<C.names.length){g.screen='pick';return}
-  g.result=judge({cur:g.cur,got:g.got,executed:g.executed,dead:g.dead,redHit:g.redHit,martyr:C.martyr}); g.screen='result';
+  g.result=judge({cur:g.cur,got:g.got,executed:g.executed,dead:g.dead,redHit:g.redHit,taken:g.taken}); g.screen='result';
 }
 
 /* ============ 普通の人狼（夜と昼をくり返す） ============ */
@@ -516,7 +518,7 @@ function nightOpts(g,i,k){
   if(k==='guard') return o.filter(j=>C.reguard||P.lastGuard!==j);
   if(k==='steal') return [...o,'none'];
   if(k==='bomb') return ['bomb','none'];
-  if(k==='channel'){const d=g.alive.flatMap((a,j)=>!a&&!isPack(g.role[j])&&g.role[j]!=='greatmedium'?[j]:[]);return d.length?[...d,'none']:[]}
+  if(k==='channel'){const d=g.alive.flatMap((a,j)=>!a?[j]:[]);return d.length?[...d,'none']:[]}
   return o;
 }
 function startNight(g){
@@ -534,8 +536,8 @@ function startNight(g){
       if(o.length){const t=C.names[pickOne(o)];P.info.push([`${t}さんは${w}です。`]);P.hist.push(`最初の夜：${t}さんは${w}`)}
     }
     if(['medium','greatmedium','darkmedium'].includes(r)&&g.day){
-      if(!g.fresh.length) P.info.push(['新しく亡くなった人はいません。']);
-      g.fresh.forEach(j=>{const w=isPack(g.role[j]);P.info.push([`亡くなった${C.names[j]}さんは人狼${w?'でした':'ではありませんでした'}。`]);P.hist.push(`${nightName(g)}：${C.names[j]}さんは人狼${w?'だった':'ではなかった'}`)});
+      if(!g.fresh.length) P.info.push(['直前の昼に、処刑された人はいません。']);
+      g.fresh.forEach(j=>{const w=isPack(g.role[j]);P.info.push([`処刑された${C.names[j]}さんは人狼${w?'でした':'ではありませんでした'}。`]);P.hist.push(`${nightName(g)}：${C.names[j]}さんは人狼${w?'だった':'ではなかった'}`)});
     }
     if(r==='fixer'&&P.mark!=null&&g.alive[P.mark]) P.info.push(['いまの印',C.names[P.mark]]);
     const k=nightKind(g,i), o=k?nightOpts(g,i,k):[]; if(o.length){P.kind=k;P.opts=o}
@@ -548,11 +550,11 @@ function longNight(g,i,v){
   const n=nightName(g), t=C.names[v], r=g.role[v], me=`${R[g.role[i]].name}の${C.names[i]}`, rec=x=>P.hist.push(`${n}：${x}`), log=x=>g.log.push(`${n}：${me}が${x}`);
   if(v==='none'){P.msg={steal:'何も盗みませんでした。',bomb:'今夜は爆弾を仕掛けません。',channel:'今夜は降霊しません。'}[k];return}
   if(k==='divine'){
-    const x=r==='werewolf'||r==='cosplayer'?'「人狼」':r==='vampire'?'「吸血鬼」':'「人間」';   // 大狼は見抜けない
+    const x=isPack(r)||r==='cosplayer'?'「人狼」':r==='vampire'?'「吸血鬼」':'「人間」';
     P.msg=`${t}さんは${x}です。`; rec(`${t}さんは${x}`); log(`${t}を占った（${x}）`);
   }
   if(k==='dream'){
-    const lie=rnd(3)===0, w=(isPack(r)&&r!=='bigwolf')!==lie;
+    const lie=rnd(3)===0, w=isPack(r)!==lie;
     const x=w?'「人狼」':'「人間」'; P.msg=`夢の中で、${t}さんは${x}でした。3回に1回は、間違った夢を見ます。`; rec(`夢では、${t}さんは${x}`); log(`${t}の夢を見た（${x}${lie?'／間違い':''}）`);
   }
   if(k==='probe'){const x=isPack(r)||r==='cosplayer'?'人狼':r==='seer'?'占い師':'人狼でも占い師でもない人';P.msg=`${t}さんは${x}です。`;rec(`${t}さんは${x}`);log(`${t}を調べた（${x}）`)}
@@ -566,7 +568,7 @@ function longNight(g,i,v){
 const packPicks = (g,i)=>isPack(g.role[i])?g.p[i].mates.filter(j=>g.p[j].pick!=null).map(j=>[C.names[j],C.names[g.p[j].pick]]):[];
 /* 命を落としたときの共通処理。運命の恋人は、次の朝に後を追う */
 function kill1(g,i,fate){
-  g.alive[i]=false; g.fate[i]=fate; g.fresh.push(i); g.lastDead=i;
+  g.alive[i]=false; g.fate[i]=fate; g.lastDead=i;
   if(g.role[i]==='fated') g.role.forEach((r,j)=>{if(r==='fated'&&g.alive[j])g.p[j].grief=true});
 }
 function dawn(g){
@@ -582,13 +584,15 @@ function dawn(g){
   if(caught) die(steal[1],'怪盗にカードを盗まれ、始末された');
   if(lethal) [...acts('divine'),...acts('probe'),...guards].forEach(([i,v])=>{
     if(g.role[v]==='killer') die(i,'シリアルキラーに近づいて返り討ちにあった');
+    if(g.role[v]==='bigwolf') die(i,'大狼に近づいて食い殺された');
     if(bombs.includes(v)) die(i,'ボマーの爆弾に巻き込まれた');
   });
   if(lethal) acts('divine').forEach(([,v])=>{if(g.role[v]==='batvamp')die(v,'占われて灰になった')});
   const hits=acts('attack').map(a=>a[1]);
   if(hits.length&&caught) g.log.push(`${n}：人狼がカードを盗まれたので、襲撃は中止になった`);
   else if(hits.length){
-    const c=tally(hits), m=Math.max(...Object.values(c)), t=+pickOne(Object.keys(c).filter(x=>c[x]===m)), r=g.role[t], wolf=pickOne(packs.filter(i=>g.p[i].pick===t));
+    const c=tally(hits), m=Math.max(...Object.values(c)), t=+pickOne(Object.keys(c).filter(x=>c[x]===m)), r=g.role[t];
+    const by=packs.filter(i=>g.p[i].pick===t), low=packs.filter(i=>g.role[i]==='werewolf'), wolf=pickOne([by.filter(i=>low.includes(i)),low,by].find(a=>a.length));   // 返り討ちにあうのは、大狼より人狼が先
     if(guards.some(a=>a[1]===t)) g.log.push(`${n}：人狼が${nm(t)}を襲ったが、護衛に阻まれた`);
     else if(bombs.includes(t)) die(wolf,'ボマーの爆弾に巻き込まれた');
     else if(r==='batvamp'||r==='escapee') g.log.push(`${n}：人狼が${nm(t)}を襲ったが、逃げられた`);
@@ -658,7 +662,8 @@ function longOpen(g){                                           // -1=棄権（�
 function settle(g,e,how=''){                                    // 処刑する人（いなければnull）を確定
   g.executed=e; g.how=how;
   if(e==null) return void g.log.push(`${g.day}日目：処刑なし`);
-  kill1(g,e,`${g.day}日目に処刑`); g.log.push(`${g.day}日目：${how?'くじ引き':'投票'}で${C.names[e]}を処刑した`);
+  kill1(g,e,`${g.day}日目に処刑`); g.fresh=[e];                 // 霊媒師にわかるのは、処刑された人だけ
+  g.log.push(`${g.day}日目：${how?'くじ引き':'投票'}で${C.names[e]}を処刑した`);
   if(g.role[e]==='fixer') g.revenge=g.p[e].mark;
   if(g.role[e]==='darkmedium') g.haunt=true;
 }
@@ -706,7 +711,7 @@ function viewFor(g,i){
   if(S==='night'){v.step=P.ready?'wait':P.done?'done':'act';v.count=g.p.filter(x=>x.ready).length;if(!P.done)v.p[i]={...P,mail:[]}}
   if(S==='day'){v.left=remain(g);v.paused=g.pausedLeft!=null}
   if(S==='vote'){v.step=g.votes[i]==null?'act':'wait';v.count=g.votes.filter(x=>x!=null).length}
-  if(open) Object.assign(v,{votes:g.votes,got:g.got,executed:g.executed,dead:g.dead,double:g.double,queue:g.queue,cur:hide(g.cur,j=>g.executed.includes(j))});
+  if(open) Object.assign(v,{votes:g.votes,got:g.got,executed:g.executed,dead:g.dead,peace:g.peace,double:g.double,queue:g.queue,cur:hide(g.cur,j=>g.executed.includes(j))});
   if(S==='result') Object.assign(v,{votes:g.votes,got:g.got,executed:g.executed,dead:g.dead,init:g.init,cur:g.cur,grave:g.grave,graveInit:g.graveInit,log:g.log,result:g.result});
   return v;
 }
@@ -738,7 +743,7 @@ function hostDo(i,a,v){                                         // ホスト: �
 function skipWaiting(){
   const g=N.g; if(g.mode==='long') return longSkip(g);
   if(g.screen==='night'){g.p.forEach(x=>{x.done=x.ready=true});toDay(g)}
-  else if(g.screen==='vote'){g.votes=g.votes.map(v=>v??-1);openVotes(g)}
+  else if(g.screen==='vote'){g.votes=g.votes.map(v=>v??-2);openVotes(g)}
   else if(g.screen==='pick') doPick(g,-1);
 }
 const loadPeer = ()=>window.Peer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src=PEER_JS;s.integrity=PEER_SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();ng()};document.head.append(s)});
@@ -856,7 +861,7 @@ const fig = (r,t)=>`<figure>${zoomCard(r)}<figcaption>${R[r].name}<span>${esc(t)
    役職の動きを変えたら、ここも直すこと */
 function detailOf(id){
   if(!isLong()){
-    const vil=`人狼・大狼・怪盗オオカミのうち、1人でも処刑する。\n場に人狼がいない平和村なら、${C.martyr?'処刑が出なければ勝ち（出たら、処刑された人だけの勝ち）':'そのまま勝ち'}。`;
+    const vil=`人狼・大狼・怪盗オオカミのうち、1人でも処刑する。\n場に人狼がいない平和村なら、平和村に投票して、誰も処刑しなければ勝ち（処刑が出たら、処刑された人だけの勝ち）。`;
     const wolf='人狼・大狼・怪盗オオカミが、1人も処刑されない。', own=R[id].name;
     const after=`交換後の役職の陣営で決まる。\n【村人陣営】${vil.replace('\n','')}\n【人狼陣営】${wolf}\n【第3陣営】吊人やシリアルキラーの勝利条件を満たす。`;
     const init=C.show==='init', peek=init?'交換で見えるのは、相手に最初に配られた役職。先に別の交換があると、もらった役職と違うことがある。':'交換すると、もらった役職がわかる。';
@@ -875,10 +880,10 @@ function detailOf(id){
       mob:[vil,own,'訪問した相手は自分にもわかるけれど、相手の役職はわからない。'],
       profiler:[vil,own,'わかるのは、最初に配られたときのシリアルキラー。墓地にあるときも「場にいません」と出て、墓地にあることまではわからない。'],
       werewolf:[wolf,own,'大狼とCIAも「人狼」に見える。怪盗オオカミと狂人は見えない。赤ずきんがいれば、処刑されても当てて逆転できる。'],
-      madman:[`${wolf}自分は処刑されてもいい。平和村では${C.martyr?'、処刑が出なければ村人陣営として勝つ（出たら、処刑された人だけの勝ち）':'村人陣営として勝つ'}。`,C.disguise?'村人':own,'人狼からも、誰が狂人かはわからない。'],
+      madman:[`${wolf}自分は処刑されてもいい。\n平和村では、誰も処刑されなければ村人陣営として勝つ（処刑が出たら、処刑された人だけの勝ち）。`,C.disguise?'村人':own,'人狼からも、誰が狂人かはわからない。'],
       bigwolf:[wolf,own,'仲間からは、ふつうの「人狼」に見える。墓地にある役職は、名乗っても本物が出てこない。'],
       thiefwolf:[after,own,peek+'もらった役職の夜の力は使えない。墓地のカードとは交換できない。仲間の人狼が誰かはわからず、仲間・CIA・赤ずきんからも人狼だと気づかれない。'],
-      hanged:['処刑されるか、道連れで命を落とす。\nほかのどの勝利よりも優先される。',own,'処刑されずに終わると負け。'],
+      hanged:['処刑されるか、狩人の道連れで命を落とす。\nほかのどの勝利よりも優先される。',own,'赤ずきんを探す人狼に道連れにされたときは、勝ちにならない。'],
       killer:['1票でも入れられる。\nただし、吊人が勝ったときは吊人が優先。',own,'処刑される必要はない。票が入らなければ負け。'],
     }[id];
   }
@@ -888,16 +893,16 @@ function detailOf(id){
   const no='人間', yes='人狼';
   const after=w=>`${w}の役職の陣営で決まる。\n【村人陣営】処刑などで、人狼を全滅させる。\n【人狼陣営】人狼の数が、人間と同数以上になる。\n【第3陣営】その役職の勝利条件を満たす。\n村人陣営と人狼陣営は、吸血鬼が生き残っていると勝てない。`;
   const night1=C.firstKill?'':'今の設定では、最初の夜だけは命を落とさない。', own1=C.firstSeer==='choose', look=own1?'':'今の設定では、最初の夜は使えない。';
-  const risk='シリアルキラーや、爆弾を仕掛けたボマーに近づくと、自分が命を落とす。', danger=risk+(own1?night1:'');   // 最初の夜に占えないなら、近づくこともない
+  const risk='シリアルキラーや大狼、爆弾を仕掛けたボマーに近づくと、自分が命を落とす。', danger=risk+(own1?night1:'');   // 最初の夜に占えないなら、近づくこともない
   const guard=`自分は守れない。${C.reguard?'':'同じ人を2晩続けては守れない。'}防げるのは人狼の襲撃だけ。${C.firstKill?'':'今の設定では、最初の夜は使えない。'}${risk}`;
   return {
     villager:[vil,no,C.reduce&&!isSecret()?'役職が1枚減って村人に変わるので、配役より1人多いことがある。':''],
-    seer:[vil,no,`「人間」と出ても、味方だとは限らない。大狼や、人狼の味方も「人間」と出る。コスプレイヤーは「人狼」と出る。変身した吸血鬼を占うと、相手は命を落とす。${danger}${{random:'今の設定では、最初の夜は占う代わりに、「人間」と出る人を自動で1人知る。',none:'今の設定では、最初の夜は占えない。',choose:''}[C.firstSeer]}`],
-    medium:[vil,no,'処刑された人も、朝に見つかった人もわかる。最初の夜は何もわからない。'],
-    greatmedium:[after('降霊後'),no,'変身するのは朝からで、次の夜から霊媒師の力は使えなくなる。降霊するまで、相手の役職はわからない。人狼と大狼は降霊できない。'],
+    seer:[vil,no,`「人間」と出ても、味方だとは限らない。人狼の味方も「人間」と出る。コスプレイヤーは「人狼」と出る。変身した吸血鬼を占うと、相手は命を落とす。${danger}${{random:'今の設定では、最初の夜は占う代わりに、「人間」と出る人を自動で1人知る。',none:'今の設定では、最初の夜は占えない。',choose:''}[C.firstSeer]}`],
+    medium:[vil,no,'朝に命を落とした人のことはわからない。一度わかった結果は記録に残り、夜のあいだはいつでも見返せる。'],
+    greatmedium:[after('降霊後'),no,'変身するのは朝からで、次の夜から霊媒師の力は使えなくなる。降霊するまで、相手の役職はわからない。どの陣営の人でも降霊でき、人狼を降霊すると自分が人狼になる。'],
     darkmedium:[vil,no,'処刑以外で命を落としたときは、亡霊にならない。亡霊の襲撃は、護衛でも防げない。'],
     oracle:[vil,no,'使えるのは最初の夜だけ。人狼の味方をする人間のこともある。'],
-    dreamer:[vil,no,`大狼と吸血鬼は「人間」が正しい夢になる。夢に見るだけなので、誰も命を落とさない。${look}`],
+    dreamer:[vil,no,`吸血鬼は「人間」が正しい夢になる。夢に見るだけなので、誰も命を落とさない。${look}`],
     hunter:[vil,no,guard],
     cosplayer:[vil,yes,`パパラッチにも「人狼」と思われる。霊媒師には「人狼ではない」と出る。${guard}`],
     thief:[after('交換後'),no,'盗まなくてもいいが、チャンスは最初の夜の1回だけ。'+(C.firstKill?'人狼から盗むと、その夜の襲撃は中止になる。':'')],
@@ -909,7 +914,7 @@ function detailOf(id){
     baker:[vil,no,'自分から情報は得られない。パン屋が何人かいるときは、1人でも生きていればパンが焼ける。'],
     mayor:[vil,no,'2票は同じ人に入り、投票先を分けることはできない。'+(C.vstyle==='anon'?'匿名投票なので、村長だとバレにくい。':'開票のときに、2票入れたことがみんなにわかる。')],
     werewolf:[wolf,yes,`意見が割れたら多数決、同数なら抽選。変身した吸血鬼と脱獄犯には逃げられ、シリアルキラーと爆弾を仕掛けたボマーには返り討ちにされる。${C.firstKill?'':'今の設定では、最初の夜は襲えない。'}`],
-    bigwolf:[wolf,no,'霊媒師とパパラッチには見抜かれる。人狼と一緒に襲撃にも参加する。'],
+    bigwolf:[wolf,yes,`命を落とすのは、自分に近づいた占い師・狩人・コスプレイヤー・パパラッチ。占い師とパパラッチは、結果を見てから朝に命を落とす。シリアルキラーとの相打ちやボマーの爆発では、人狼が先に巻き込まれる。${C.firstKill?'':'今の設定では、最初の夜は襲えず、近づいた人も命を落とさない。'}`],
     madman:[wolf,no,'人狼からも、誰が狂人かはわからない。'],
     mentalist:[wolf,no,''],
     paparazzi:[wolf,no,`コスプレイヤーも「人狼」と出る。${look}${danger}`],
@@ -983,8 +988,7 @@ function vSetup(){
     ['tie','決選も同数のとき',{none:'処刑なし',random:'ランダム処刑',choose:'選択式'},{none:'その日は誰も処刑しない',random:'対象者からくじ引きで1人を処刑',choose:'くじ引きか処刑なしかを多数決'}[C.tie]]
     ].map(([k,t,o,h])=>`<label class="opt">${t}<select id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft hint">${h}</p>`).join('')}
   ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換で見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
-  <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>
-  <label class="opt"><input type="checkbox" id="o-martyr" data-o="martyr" ${C.martyr?'checked':''}>平和村で処刑された人だけが勝つ</label>`}
+  <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>`}
   ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると勝利点が2倍</p>`:''}
   </section><section><h2>役職カード</h2>
   <div class="row">${btn('basic','基本セット')}${btn('rich','にぎやかセット')}${btn('chaos','ランダム')}${isLong()?btn('secret','シークレット','',`aria-pressed="${isSecret()}"`):''}</div>
@@ -1023,16 +1027,16 @@ const vDay = ()=>`<div class="stack mid"><h1 tabindex="-1">${G.mode==='long'?`${
 function vVote(){
   const i=me(); if(G.step==='gate') return gate(i,'投票する');
   if(G.step==='wait') return waiting('全員の投票がそろうと開票します。');
-  return `<div class="stack mid"><h1 tabindex="-1">${N?'投票の時間です':name(i)+'さんの投票'}</h1><p>処刑したい人を1人選んでください。人狼がいないと思うなら、平和村を願うこともできます。</p>
-  <div class="choices">${pickers(i)}${choice(-1,'平和村を願う')}</div>${btn('vote','この内容で投票','main',pick===null?'disabled':'')}${memo()}</div>`;
+  return `<div class="stack mid"><h1 tabindex="-1">${N?'投票の時間です':name(i)+'さんの投票'}</h1><p>処刑したい人を1人選んでください。人狼がいないと思うなら、平和村に投票しよう。平和村の票が一番多ければ、処刑はありません。</p>
+  <div class="choices">${pickers(i)}${choice(-1,'平和村に投票する')}</div>${btn('vote','この内容で投票','main',pick===null?'disabled':'')}${memo()}</div>`;
 }
 function vOpen(){
   const max=Math.max(1,...G.got), order=G.got.map((v,i)=>i).sort((a,b)=>G.got[b]-G.got[a]);
   const from=t=>G.votes.flatMap((v,i)=>v===t?[name(i)+(G.double.includes(i)?'（2票）':'')]:[]);
   return `<div class="stack mid"><h1 tabindex="-1">${G.executed.length?`${G.executed.map(name).join('、')}さんを処刑`:'処刑される人はいません'}</h1>
-  ${G.executed.length?`<div class="cards">${G.executed.map(i=>fig(G.cur[i],C.names[i])).join('')}</div>`:'<p>全員の票数が同じでした。</p>'}
+  ${G.executed.length?`<div class="cards">${G.executed.map(i=>fig(G.cur[i],C.names[i])).join('')}</div>`:`<p>${G.peace>Math.max(...G.got)?'平和村の票が一番多くなりました。':'全員の票数が同じでした。'}</p>`}
   <div class="info"><ul class="tally">${order.map(i=>`<li><div class="t"><b>${name(i)}</b><span>${+G.got[i]}票</span></div><div class="track"><i style="width:${G.got[i]/max*100}%"></i></div><p class="small soft" style="text-align:left">${from(i).join('、')||'投票した人はいません'}</p></li>`).join('')}</ul></div>
-  ${from(-1).length?`<p>平和村を願った人：${from(-1).join('、')}</p>`:''}
+  ${from(-1).length?`<p>平和村：<b>${+G.peace}票</b><br>${from(-1).join('、')}</p>`:''}${from(-2).length?`<p>棄権：${from(-2).join('、')}</p>`:''}
   ${!N||isHost()?btn('after',G.queue.length?'道連れへ進む':'結果を見る','main'):'<p class="soft">次へは部屋主が進めます。</p>'}</div>`;
 }
 function vPick(){
