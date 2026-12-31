@@ -767,14 +767,14 @@ async function host(saved){
   const openPeer=()=>{
     if(N!==n) return;
     const p=n.peer=new Peer(peerId(n.code),PEER_OPTIONS); let ok=false;
-    n.timer=setTimeout(()=>{if(!ok&&N===n)leave('仲介サーバーにつながりません。時間をおいて試してください。')},20000);
+    n.timer=setTimeout(()=>{if(!ok&&N===n)leave(netWhy())},20000);
     p.on('open',()=>{ok=true;clearTimeout(n.timer);n.status='';sync()});
     p.on('connection',accept);
     p.on('disconnected',()=>{if(N===n&&ok&&!p.destroyed)setTimeout(()=>{try{p.disconnected&&!p.destroyed&&p.reconnect()}catch{}},3000)});
     p.on('error',e=>{
       if(N!==n||ok) return; clearTimeout(n.timer); p.destroy();
       if(e.type==='unavailable-id'&&tries++<20){if(!saved)n.code=word(6);setTimeout(openPeer,saved?3000:0)}
-      else leave('部屋を作れませんでした。ネット接続を確認してください。');
+      else leave('部屋を作れませんでした。'+netWhy(e.type));
     });
   };
   openPeer();
@@ -807,9 +807,13 @@ async function join(saved){
   try{await loadPeer()}catch{if(N===n)leave('通信部品を読み込めませんでした。ネット接続を確認してください。');return}
   dial(n);
 }
+/* つながらないとき、どこで止まったかがわかるように原因ごとに文を分ける */
+const P2P_NG='部屋主と直接つながりませんでした。VPNや拡張機能を切るか、別の回線やブラウザで試してください。（原因：P2P）';
+const netWhy = t=>t==='browser-incompatible'?'このブラウザは、WebRTCが使えない設定になっています。設定や拡張機能を確認してください。（原因：WebRTC）'
+  :t==='webrtc'?P2P_NG:`仲介サーバーにつながりません。拡張機能やVPNが止めているかもしれません。（原因：${String(t||'timeout')}）`;
 function dial(n){
   if(N!==n) return;
-  let over=false; const p=n.peer=new Peer(PEER_OPTIONS);
+  let over=false, linked=false; const p=n.peer=new Peer(PEER_OPTIONS);
   const again=(why,ms=3000)=>{
     if(over||N!==n) return; over=true; clearTimeout(n.timer); n.conn=null; setTimeout(()=>p.destroy(),0);
     if(!n.joined) return leave(why);
@@ -817,13 +821,13 @@ function dial(n){
     n.status=why; render(); n.timer=setTimeout(()=>dial(n),ms);
   };
   n.lost=()=>again('接続が切れました。つなぎ直しています');
-  n.timer=setTimeout(()=>again('部屋につながりません。回線の相性で直接つながらないこともあります。'),20000);
-  p.on('error',e=>again(e.type==='peer-unavailable'?(n.joined?'部屋主の復帰を待っています':'その部屋は見つかりません。コードを確認してください。'):'つながりませんでした。ネット接続を確認してください。'));
+  n.timer=setTimeout(()=>again(p.open?P2P_NG:netWhy()),20000);
+  p.on('error',e=>again(e.type==='peer-unavailable'?(n.joined?'部屋主の復帰を待っています':'その部屋は見つかりません。コードを確認してください。'):netWhy(e.type)));
   p.on('open',()=>{
     if(over||N!==n) return;
     const c=n.conn=p.connect(peerId(n.code),{reliable:true}); c.last=Date.now();
-    c.on('open',()=>c.send({t:'hello',token:n.token,name:n.name}));
-    c.on('close',n.lost);
+    c.on('open',()=>{linked=true;c.send({t:'hello',token:n.token,name:n.name})});
+    c.on('close',()=>linked?n.lost():again(P2P_NG));
     c.on('data',m=>{
       if(over||N!==n||!m) return; c.last=Date.now(); clearTimeout(n.timer);
       if(m.t==='view'){n.joined=true;n.fails=0;n.status='';n.me=m.i;C=m.cfg;setView(m.view);render()}
