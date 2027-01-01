@@ -49,7 +49,15 @@ const BGM_FILES = {};
 const LIGHT_SCENES = ['day','result_vil'];                            // 明るい配色にする場面
 
 /* ============================================================
-   オンライン対戦の設定（ブラウザ同士の直接通信 / PeerJS）
+   オンライン対戦の設定
+   SERVER_URL に中継サーバーの住所を書くと、サーバー経由でつなぐ（どの回線でもつながりやすい）。
+   例: 'https://jinro-server.あなたの名前.workers.dev'　立て方は server/README.md
+   空のままなら、下のPeerJSを使ってブラウザ同士を直接つなぐ。
+   ============================================================ */
+const SERVER_URL = '';
+
+/* ============================================================
+   直接通信（PeerJS）の設定。SERVER_URL が空のときだけ使う
    接続の仲介だけPeerJSの無料公開サーバーを使います。
    自前のPeerServerやTURNを使うときは PEER_OPTIONS に書く。
    例: {host:'example.com', port:443, path:'/', secure:true}

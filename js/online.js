@@ -21,7 +21,7 @@ function sync(){                                                // ホスト: �
   const g=N.g; C.names=N.players.map(p=>p.name);
   N.players.forEach((p,i)=>{if(p.conn?.open)p.conn.send({t:'view',i,cfg:C,view:g?viewFor(g,i):null})});
   setView(g?viewFor(g,0):null);
-  store('sessionStorage','onw-net',{role:'host',code:N.code,players:N.players.map(p=>({name:p.name,token:p.token})),g,score:N.score});
+  store('sessionStorage','onw-net',{role:'host',code:N.code,key:N.key,players:N.players.map(p=>({name:p.name,token:p.token})),g,score:N.score});
   render();
 }
 function hostDo(i,a,v){                                         // ホスト: 参加者iの操作を検証して反映
@@ -44,8 +44,10 @@ function skipWaiting(){
   else if(g.screen==='vote'){g.votes=g.votes.map(v=>v??-2);openVotes(g)}
   else if(g.screen==='pick') doPick(g,-1);
 }
-const loadPeer = ()=>window.Peer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src=PEER_JS;s.integrity=PEER_SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();ng()};document.head.append(s)});
+const loadPeer = ()=>SERVER_URL||window.Peer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src=PEER_JS;s.integrity=PEER_SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();ng()};document.head.append(s)});
 const ABC='abcdefghjkmnpqrstuvwxyz23456789', word=n=>Array.from({length:n},()=>ABC[rnd(ABC.length)]).join('');
+/* サーバー経由か直接通信かは、ここで切り替わる */
+const newPeer = (id,key)=>SERVER_URL?new RelayPeer(id,key):id?new Peer(id,PEER_OPTIONS):new Peer(PEER_OPTIONS);
 const peerId = code=>'onw-jinro-'+code;
 const cleanName = s=>String(s??'').replace(/\s+/g,' ').trim().slice(0,12)||'ななし';
 function freeName(s,list){let x=s,k=2;while(list.includes(x))x=s.slice(0,10)+k++;return x}
@@ -56,7 +58,7 @@ function leave(error){
   entry={name:n?.name??entry?.name??'',code:n?.role==='guest'?n.code:'',error}; render();
 }
 async function host(saved){
-  const n=N={role:'host',status:'部屋を作っています',code:saved?.code||word(6),name:saved?.players[0].name||cleanName(entry.name),g:saved?.g?.mode==='long'&&saved.g.v!==4?null:saved?.g||null,score:saved?.score||{}};
+  const n=N={role:'host',status:'部屋を作っています',key:saved?.key||word(32),code:saved?.code||word(6),name:saved?.players[0].name||cleanName(entry.name),g:saved?.g?.mode==='long'&&saved.g.v!==4?null:saved?.g||null,score:saved?.score||{}};
   n.players=saved?saved.players.map(p=>({...p,conn:null})):[{name:n.name,token:word(20),conn:null}];
   C={...base,names:n.players.map(p=>p.name)}; entry=null; render();
   try{await loadPeer()}catch{if(N===n)leave('通信部品を読み込めませんでした。ネット接続を確認してください。');return}
@@ -64,11 +66,12 @@ async function host(saved){
   let tries=0;
   const openPeer=()=>{
     if(N!==n) return;
-    const p=n.peer=new Peer(peerId(n.code),PEER_OPTIONS); let ok=false;
+    const p=n.peer=newPeer(peerId(n.code),n.key); let ok=false;
     n.timer=setTimeout(()=>{if(!ok&&N===n)leave(netWhy())},20000);
     p.on('open',()=>{ok=true;clearTimeout(n.timer);n.status='';sync()});
     p.on('connection',accept);
-    p.on('disconnected',()=>{if(N===n&&ok&&!p.destroyed)setTimeout(()=>{try{p.disconnected&&!p.destroyed&&p.reconnect()}catch{}},3000)});
+    p.on('replaced',()=>{if(N===n)leave('この部屋は、別のタブで開き直されました。')});
+    p.on('disconnected',()=>{if(N===n&&ok&&!p.destroyed)setTimeout(()=>{try{N===n&&p.disconnected&&!p.destroyed&&p.reconnect()}catch{}},3000)});
     p.on('error',e=>{
       if(N!==n||ok) return; clearTimeout(n.timer); p.destroy();
       if(e.type==='unavailable-id'&&tries++<20){if(!saved)n.code=word(6);setTimeout(openPeer,saved?3000:0)}
@@ -108,10 +111,10 @@ async function join(saved){
 /* つながらないとき、どこで止まったかがわかるように原因ごとに文を分ける */
 const P2P_NG='部屋主と直接つながりませんでした。VPNや拡張機能を切るか、別の回線やブラウザで試してください。（原因：P2P）';
 const netWhy = t=>t==='browser-incompatible'?'このブラウザは、WebRTCが使えない設定になっています。設定や拡張機能を確認してください。（原因：WebRTC）'
-  :t==='webrtc'?P2P_NG:`仲介サーバーにつながりません。拡張機能やVPNが止めているかもしれません。（原因：${String(t||'timeout')}）`;
+  :t==='webrtc'?P2P_NG:t==='room-full'?'この部屋は満員です。':`仲介サーバーにつながりません。拡張機能やVPNが止めているかもしれません。（原因：${String(t||'timeout')}）`;
 function dial(n){
   if(N!==n) return;
-  let over=false, linked=false; const p=n.peer=new Peer(PEER_OPTIONS);
+  let over=false, linked=false; const p=n.peer=newPeer();
   const again=(why,ms=3000)=>{
     if(over||N!==n) return; over=true; clearTimeout(n.timer); n.conn=null; setTimeout(()=>p.destroy(),0);
     if(!n.joined) return leave(why);
@@ -119,13 +122,13 @@ function dial(n){
     n.status=why; render(); n.timer=setTimeout(()=>dial(n),ms);
   };
   n.lost=()=>again('接続が切れました。つなぎ直しています');
-  n.timer=setTimeout(()=>again(p.open?P2P_NG:netWhy()),20000);
+  n.timer=setTimeout(()=>again(p.open&&!SERVER_URL?P2P_NG:netWhy()),20000);
   p.on('error',e=>again(e.type==='peer-unavailable'?(n.joined?'部屋主の復帰を待っています':'その部屋は見つかりません。コードを確認してください。'):netWhy(e.type)));
   p.on('open',()=>{
     if(over||N!==n) return;
     const c=n.conn=p.connect(peerId(n.code),{reliable:true}); c.last=Date.now();
     c.on('open',()=>{linked=true;c.send({t:'hello',token:n.token,name:n.name})});
-    c.on('close',()=>linked?n.lost():again(P2P_NG));
+    c.on('close',()=>linked?n.lost():again(SERVER_URL?netWhy():P2P_NG));
     c.on('data',m=>{
       if(over||N!==n||!m) return; c.last=Date.now(); clearTimeout(n.timer);
       if(m.t==='view'){n.joined=true;n.fails=0;n.status='';n.me=m.i;C=m.cfg;setView(m.view);render()}

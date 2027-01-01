@@ -1,0 +1,15 @@
+name = "jinro-server"
+main = "src/worker.js"
+compatibility_date = "2026-06-01"
+
+# ここに書いたページからの接続だけを受けつける（カンマ区切り）。null は手元のファイルを直接開いたとき
+[vars]
+ALLOWED_ORIGINS = "https://hakon-857.github.io,null"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
