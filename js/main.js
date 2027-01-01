@@ -26,7 +26,7 @@ function render(){
   setScene(sc); fresh=key!==lastView;
   if(key!==lastView) pick=null;
   const f=document.activeElement?.id, open=[...app.querySelectorAll('details[open]')].map(x=>x.id);
-  app.innerHTML=st?vStatus():N&&!G?(isHost()?vSetup():vLobby()):entry?vEntry():!G?vSetup():cover?vCover():VIEW[G.screen]()+hostBar();
+  app.innerHTML=st?vStatus():N&&!G?vSetup():entry?vEntry():!G?vSetup():cover?vCover():VIEW[G.screen]()+hostBar();
   if(key!==lastView){if(lastView){scrollTo(0,0);app.querySelector('h1')?.focus({preventScroll:true})}}
   else{open.forEach(id=>{const x=document.getElementById(id);if(x)x.open=true});if(f)document.getElementById(f)?.focus({preventScroll:true})}
   const stage=st||!G||cover?'':[G.screen,G.day,!!G.runoff,!!G.choose].join();

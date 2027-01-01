@@ -19,7 +19,8 @@ function setView(v){
 }
 function sync(){                                                // ホスト: 全員の画面を更新
   const g=N.g; C.names=N.players.map(p=>p.name);
-  N.players.forEach((p,i)=>{if(p.conn?.open)p.conn.send({t:'view',i,cfg:C,view:g?viewFor(g,i):null})});
+  const totals=g?undefined:N.players.map((_,i)=>scoreOf(i));     // 待機画面に出す通算得点
+  N.players.forEach((p,i)=>{if(p.conn?.open)p.conn.send({t:'view',i,cfg:C,totals,view:g?viewFor(g,i):null})});
   setView(g?viewFor(g,0):null);
   store('sessionStorage','onw-net',{role:'host',code:N.code,key:N.key,players:N.players.map(p=>({name:p.name,token:p.token})),g,score:N.score});
   render();
@@ -131,7 +132,7 @@ function dial(n){
     c.on('close',()=>linked?n.lost():again(SERVER_URL?netWhy():P2P_NG));
     c.on('data',m=>{
       if(over||N!==n||!m) return; c.last=Date.now(); clearTimeout(n.timer);
-      if(m.t==='view'){n.joined=true;n.fails=0;n.status='';n.me=m.i;C=m.cfg;setView(m.view);render()}
+      if(m.t==='view'){n.joined=true;n.fails=0;n.status='';n.me=m.i;n.totals=m.totals;C=m.cfg;setView(m.view);render()}
       else if(m.t==='busy'){n.joined=true;again('いまゲーム中です。終わったら自動で入ります',5000)}
       else if(m.t==='full'){over=true;leave('この部屋は満員です。')}
       else if(m.t==='bye'){over=true;leave(m.k?'部屋から外されました。':'部屋が閉じられました。')}

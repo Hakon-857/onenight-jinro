@@ -125,3 +125,9 @@ details{border-top:1px solid var(--gold);padding-top:6px;width:100%;text-align:l
 .themes button[aria-pressed=true]::after{content:"✓";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:700;font-size:20px}
 .themes b,.themes small,.hint{white-space:nowrap}.hint{margin-top:-8px}
 .setup+.stylebox{margin-top:22px}
+/* ---- 参加者の待機画面（見るだけ） ---- */
+.view button:disabled,.view select:disabled,.view input:disabled{opacity:1;cursor:default;color:inherit}
+.view select:disabled{appearance:none;-webkit-appearance:none;border-color:transparent;background:none;text-align:right;font-weight:700}
+.view label.opt input[type=checkbox]{pointer-events:none}
+.view .themes button:not([aria-pressed=true]){opacity:.5}.view .themes button[aria-pressed=true]{color:var(--selink)}
+.held{text-align:center;font-weight:700;font-size:18px;min-height:30px;margin-top:4px}.role.off .held{font-weight:400;font-size:15px;color:var(--soft)}

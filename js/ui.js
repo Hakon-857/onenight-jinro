@@ -25,10 +25,10 @@ function zoom(id){
 $('#zoom').addEventListener('click',e=>{if(e.target.id==='zoom'||e.target.id==='zoom-x')$('#zoom').close()});
 const btn = (a,label,cls='',extra='')=>`<button type="button" id="b-${a}" data-a="${a}" class="${cls}" ${extra}>${label}</button>`;
 const choice = (v,label)=>`<button type="button" id="c-${v}" data-a="pick" data-v="${v}" aria-pressed="${String(pick)===String(v)}">${label}</button>`;
-const themePick = ()=>`<div class="themes" role="group" aria-label="絵柄">${Object.entries(THEMES).map(([k,t])=>`<button type="button" id="t-${k}" data-a="theme" data-v="${k}" aria-pressed="${k===themeId()}"><span class="two">${img('werewolf',0,k)}${img('seer',0,k)}</span><span><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>`;
+const themePick = ()=>`<div class="themes" role="group" aria-label="絵柄">${Object.entries(THEMES).map(([k,t])=>`<button type="button" id="t-${k}" data-a="theme" data-v="${k}" ${N&&!isHost()?"disabled":""} aria-pressed="${k===themeId()}"><span class="two">${img('werewolf',0,k)}${img('seer',0,k)}</span><span><b>${t.name}</b><small>${t.note}</small></span></button>`).join('')}</div>`;
 const reduceNote = ()=>C.reduce&&!isSecret()?'<p class="small soft">この中の1枚が、村人に変わっているかもしれません。</p>':'';
 const RULES = {one:['ワンナイト人狼','一夜だけの短期決戦。3〜12人'],long:['普通の人狼','夜と昼をくり返す。4〜16人']};
-const rulePick = ()=>`<div class="themes" role="group" aria-label="ルール">${Object.entries(RULES).map(([k,t])=>`<button type="button" id="r-${k}" data-a="mode" data-v="${k}" aria-pressed="${k===(isLong()?'long':'one')}"><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div>`;
+const rulePick = ()=>`<div class="themes" role="group" aria-label="ルール">${Object.entries(RULES).map(([k,t])=>`<button type="button" id="r-${k}" data-a="mode" data-v="${k}" ${N&&!isHost()?"disabled":""} aria-pressed="${k===(isLong()?'long':'one')}"><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div>`;
 const pickers = i=>others(i).map(j=>choice(j,name(j))).join('');
 const recipe = ()=>isSecret()?'シークレットです。何がいるかは、ゲームが終わるまでわかりません。':roleList().filter(r=>D()[r.id]).map(r=>`${r.name}${D()[r.id]>1?'×'+(+D()[r.id]):''}`).join('、');
 /* 役職の一覧。枚数ぶんのカードを、陣営ごとに並べる */
@@ -51,8 +51,9 @@ function hostBar(){
 
 /* ============ 画面 ============ */
 const secretPanel = ()=>`<div class="secret"><div class="backs">${card('back').repeat(5)}</div><h3>何がいるかは、誰も知らない</h3><p>配役はゲーム開始時に決まり、<br>結果発表まで公開されません。</p></div>`;
+/* 準備画面。1台・部屋主・参加者で共通。参加者（view）には同じ内容を、操作できない形で見せる */
 function vSetup(){
-  const n=C.names.length, t=total(), d=need()-t, w=[], on=isHost();
+  const n=C.names.length, t=total(), d=need()-t, w=[], on=isHost(), view=!!N&&!on, lock=view?'disabled':'';
   const deck=D(), wolves=(deck.werewolf||0)+(deck.bigwolf||0); let stop=n<minP()||n>maxP();
   if(isSecret()){}
   else if(isLong()){
@@ -69,28 +70,32 @@ function vSetup(){
     ${btn('copy',N.copied?'コピーしました':location.protocol.startsWith('http')?'招待リンクをコピー':'コードをコピー')}
     ${C.names.map((x,i)=>`<div class="name"><p class="who">${esc(x)}${i?'':'（部屋主）'}</p>${i?`<button type="button" id="d-${i}" data-a="kick" data-v="${i}" aria-label="${esc(x)}さんを外す">×</button>`:''}</div>`).join('')}
     ${btn('leave','部屋を閉じる')}`
+   :view?`<div class="info"><p>部屋コード</p><p class="code">${esc(N.code)}</p></div>
+    ${C.names.map((x,i)=>`<div class="name"><p class="who">${esc(x)}${i===0?'（部屋主）':i===N.me?'（あなた）':''}</p></div>`).join('')}
+    ${btn('leave','部屋を出る')}`
    :`${C.names.map((x,i)=>`<div class="name"><input id="n-${i}" data-n="${i}" maxlength="12" aria-label="${i+1}人目の名前" value="${esc(x)}"><button type="button" id="d-${i}" data-a="del" data-v="${i}" aria-label="${i+1}人目を外す" ${n<=3?'disabled':''}>×</button></div>`).join('')}
     ${btn('add','メンバーを追加','',n>=maxP()?'disabled':'')}`;
-  return `${on?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">オンラインの部屋</h1><p>メンバーがそろったら、配役を決めて始めよう。部屋主はこの画面を閉じないでね。</p></div>`
+  return `${view?'<div class="view">':''}${view?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">部屋に入りました</h1><p>部屋主が決めている内容が、そのまま見えています。カードを押すと説明が読めます。何を入れるか、みんなで話しながら待とう。</p></div>`
+  :on?`<div class="stack mid" style="margin-bottom:28px"><h1 tabindex="-1">オンラインの部屋</h1><p>メンバーがそろったら、配役を決めて始めよう。部屋主はこの画面を閉じないでね。</p></div>`
   :`<div class="hero"><div class="lead"><h1 tabindex="-1">${isLong()?'人狼<br>ゲーム':'ワンナイト<br>人狼'}</h1><p>${isLong()?'狼を見つけるまで、村の夜は明けない。':'月が沈むまでに、村にひそむ狼を探せ。'}</p><div class="row" style="justify-content:inherit">${btn('online','オンラインで遊ぶ','main')}</div><p class="small soft">下の設定からは、1台の端末を回して遊べます。</p></div>
   <div class="fan" aria-hidden="true">${(isLong()?['fated','medium','werewolf','dreamer','batvamp']:['redhood','seer','werewolf','thief','bigwolf']).map((x,i)=>card(x).replace('style="',`style="--i:${i-2};`)).join('')}</div></div>`}
   <section class="info stylebox">${on?'<p class="small soft">ここで選んだルールと絵柄が、参加者全員に反映されます。</p>':''}<h2>ルール</h2>${rulePick()}<h2>絵柄</h2>${themePick()}</section>
   <div class="setup"><section><h2>メンバー ${n}人</h2>${members}
   <h2 style="margin-top:16px">ルール設定</h2>
-  <label class="opt">議論の時間<select id="o-minutes" data-o="minutes">${[1,2,3,4,5,7,10].map(m=>`<option value="${m}" ${m===C.minutes?'selected':''}>${m}分</option>`).join('')}</select></label>
-  <label class="opt"><input type="checkbox" id="o-auto" data-o="auto" ${C.auto?'checked':''}>時間切れで自動的に投票へ</label>
+  <label class="opt">議論の時間<select ${lock} id="o-minutes" data-o="minutes">${[1,2,3,4,5,7,10].map(m=>`<option value="${m}" ${m===C.minutes?'selected':''}>${m}分</option>`).join('')}</select></label>
+  <label class="opt"><input ${lock} type="checkbox" id="o-auto" data-o="auto" ${C.auto?'checked':''}>時間切れで自動的に投票へ</label>
   ${isLong()?`${[['firstSeer','第1夜の占い',{random:'人間を知る',choose:'自分で占う',none:'占いなし'},n<8?'少人数なら「占いなし」がおすすめ':'10人前後なら「人間を知る」推奨'],
     ['vstyle','投票スタイル',{same:'いっせい投票',seat:'席順投票',free:'自由投票',anon:'匿名投票'},{same:'全員でこっそり投票し、開票で公開',seat:'脱落者の次の席から順番に公開投票',free:'投票したい人から順に公開投票',anon:'誰が誰に入れたかは非公開'}[C.vstyle]],
     ['tie','決選も同数のとき',{none:'処刑なし',random:'ランダム処刑',choose:'選択式'},{none:'その日は誰も処刑しない',random:'対象者からくじ引きで1人を処刑',choose:'くじ引きか処刑なしかを多数決'}[C.tie]]
-    ].map(([k,t,o,h])=>`<label class="opt">${t}<select id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft hint">${h}</p>`).join('')}
-  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる']].map(([k,t,inv])=>`<label class="opt"><input type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換で見えるカード<select id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
-  <label class="opt"><input type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>`}
-  ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると勝利点が2倍</p>`:''}
+    ].map(([k,t,o,h])=>`<label class="opt">${t}<select ${lock} id="o-${k}" data-o="${k}">${Object.entries(o).map(([v,x])=>`<option value="${v}" ${C[k]===v?'selected':''}>${x}</option>`).join('')}</select></label><p class="small soft hint">${h}</p>`).join('')}
+  ${[['firstKill','第1夜の殺害なし',1],['reduce','ランダムに役職を1枚減らす'],['ghost','脱落者の答え確認をスキップ',1],['reguard','狩人が同じ人を続けて守れる']].map(([k,t,inv])=>`<label class="opt"><input ${lock} type="checkbox" id="o-${k}" data-o="${k}" ${inv?'data-inv="1"':''} ${!!C[k]!==!!inv?'checked':''}>${t}</label>`).join('')}`:`<label class="opt">交換で見えるカード<select ${lock} id="o-show" data-o="show"><option value="now" ${C.show==='now'?'selected':''}>交換直前</option><option value="init" ${C.show==='init'?'selected':''}>最初の配役</option></select></label>
+  <label class="opt"><input ${lock} type="checkbox" id="o-disguise" data-o="disguise" ${C.disguise?'checked':''}>狂人を占うと「村人」と出る</label>`}
+  ${isLong()?`<h3 style="margin-top:8px">得点</h3>${Object.entries(PT).map(([k,t])=>`<label class="opt">${t}<input ${lock} type="number" class="num" inputmode="numeric" min="0" max="999" id="q-${k}" data-q="${k}" value="${+C.pt[k]}"></label>`).join('')}<p class="small soft">富豪が生き残ると勝利点が2倍</p>`:''}
   </section><section><h2>役職カード</h2>
-  <div class="row">${btn('basic','基本セット')}${btn('rich','にぎやかセット')}${btn('chaos','ランダム')}${isLong()?btn('secret','シークレット','',`aria-pressed="${isSecret()}"`):''}</div>
-  ${isSecret()?secretPanel():Object.keys(TEAM).map(k=>`<h3 class="team" style="--t:var(--${k})">${TEAM[k]}</h3><div class="roles">${roleList().filter(r=>teamOf(r.id)===k).map(r=>{const c=deck[r.id]||0;return `<div class="role ${c?'':'off'}">${zoomCard(r.id)}<p class="n">${r.name}</p><div class="count"><button type="button" id="m-${r.id}" data-a="minus" data-v="${r.id}" aria-label="${r.name}を減らす" ${c?'':'disabled'}>−</button><output>${c}</output><button type="button" id="p-${r.id}" data-a="plus" data-v="${r.id}" aria-label="${r.name}を増やす">＋</button></div></div>`}).join('')}</div>`).join('')}
+  ${view?'':`<div class="row">${btn('basic','基本セット')}${btn('rich','にぎやかセット')}${btn('chaos','ランダム')}${isLong()?btn('secret','シークレット','',`aria-pressed="${isSecret()}"`):''}</div>`}
+  ${isSecret()?secretPanel():Object.keys(TEAM).map(k=>`<h3 class="team" style="--t:var(--${k})">${TEAM[k]}</h3><div class="roles">${roleList().filter(r=>teamOf(r.id)===k).map(r=>{const c=deck[r.id]||0;return `<div class="role ${c?'':'off'}">${zoomCard(r.id)}<p class="n">${r.name}</p>${view?`<p class="held">${c?`×${c}`:"なし"}</p>`:`<div class="count"><button type="button" id="m-${r.id}" data-a="minus" data-v="${r.id}" aria-label="${r.name}を減らす" ${c?'':'disabled'}>−</button><output>${c}</output><button type="button" id="p-${r.id}" data-a="plus" data-v="${r.id}" aria-label="${r.name}を増やす">＋</button></div>`}</div>`}).join('')}</div>`).join('')}
   </section></div>${isLong()?scoreBox():''}<div style="margin-top:28px">${book()}</div>
-  <div class="bar"><div><b>${isSecret()?'シークレット':`${t} / ${need()}枚`}</b> ${d&&!isSecret()?`<span class="warn">${d>0?`あと${d}枚足りません`:`${-d}枚多いです`}</span>`:''}${w.map(x=>`<p class="small warn">${x}</p>`).join('')}</div>${btn('start','ゲーム開始','main',d&&!isSecret()||stop?'disabled':'')}</div>`;
+  <div class="bar"><div><b>${isSecret()?'シークレット':`${t} / ${need()}枚`}</b> ${d&&!isSecret()?`<span class="warn">${d>0?`あと${d}枚足りません`:`${-d}枚多いです`}</span>`:''}${w.map(x=>`<p class="small warn">${x}</p>`).join('')}</div>${view?'<p class="small">部屋主の開始を待っています</p>':btn('start','ゲーム開始','main',d&&!isSecret()||stop?'disabled':'')}</div>${view?'</div>':''}`;
 }
 const vEntry = ()=>`<div class="stack mid"><h1 tabindex="-1">オンラインで遊ぶ</h1><p>それぞれの端末から参加します。会話はDiscordなどの通話でどうぞ。</p>
   ${entry.error?`<div class="info" role="alert"><p class="warn">${esc(entry.error)}</p></div>`:''}
@@ -98,10 +103,6 @@ const vEntry = ()=>`<div class="stack mid"><h1 tabindex="-1">オンラインで�
   <div class="info stack"><h2>部屋に入る</h2><label class="field">部屋コード（6文字）<input id="e-code" data-e="code" maxlength="6" autocapitalize="none" autocomplete="off" spellcheck="false" value="${esc(entry.code)}"></label>${btn('join','この部屋に入る','main')}</div>
   <div class="info stack"><h2>部屋を作る</h2><p>あなたが部屋主になって、コードを友達に送ります。ルールや絵柄は、部屋を作ったあとでも変えられます。</p>${themePick()}${btn('create','新しい部屋を作る','main')}</div>${btn('back','戻る')}</div>`;
 const vStatus = ()=>`<div class="stack mid"><h1 tabindex="-1">${esc(N.status)}</h1><p>部屋コード <b>${esc(N.code)}</b></p>${card('back','big')}${btn('leave','やめる')}</div>`;
-const vLobby = ()=>`<div class="stack mid"><h1 tabindex="-1">部屋に入りました</h1><p>部屋主がゲームを始めるのを待っています。</p>
-  <div class="info"><h3>メンバー ${C.names.length}人</h3>${C.names.map((_,i)=>`<p>${name(i)}${i===0?'（部屋主）':i===N.me?'（あなた）':''}</p>`).join('')}</div>
-  <div class="info"><h3>予定の役職</h3>${deckCards()}${isLong()?reduceNote():''}</div><p class="soft small">ルール：${RULES[isLong()?'long':'one'][0]} ／ 絵柄：${THEMES[themeId()].name}</p>${book(true)}${btn('leave','部屋を出る')}</div>`;
-
 function gate(i,what){return `<div class="stack mid"><h1 tabindex="-1">${name(i)}さんの番</h1><p>${name(i)}さんに端末を渡してください。ほかの人は画面を見ないでね。</p>${card('back','big')}${btn('open',what,'main')}<p class="soft small">${G.mode==='long'?`${living(G).indexOf(i)+1} / ${living(G).length}`:`${G.turn+1} / ${C.names.length}`}人目</p></div>`}
 function vNight(){
   const i=me(); if(G.step==='gate') return gate(i,'自分のカードを見る');
@@ -202,7 +203,7 @@ function vLopen(){
 /* 通算得点。1台は名前ごと、オンラインは参加者ごとに部屋主が持つ */
 let board = load('localStorage','onw-score')||{};
 const scoreKey = i=>isHost()?N.players[i].token:C.names[i];
-const scoreOf = i=>(isHost()?N.score:board)[scoreKey(i)]||0;
+const scoreOf = i=>N&&!isHost()?N.totals?.[i]||0:(isHost()?N.score:board)[scoreKey(i)]||0;   // 参加者には、部屋主から届いた合計を見せる
 function addScore(g){
   const b=isHost()?N.score:board; g.pts.forEach((p,i)=>{const k=scoreKey(i);b[k]=(b[k]||0)+p.sum});
   g.score=g.pts.map((_,i)=>b[scoreKey(i)]); if(!N) store('localStorage','onw-score',board);
@@ -211,7 +212,7 @@ function rank(list){                                            // [名前, 点]
   const a=[...list].sort((x,y)=>y[1]-x[1]);
   return `<ol class="rank">${a.map(x=>`<li><b>${a.findIndex(y=>y[1]===x[1])+1}位</b><span>${esc(x[0])}</span><b>${+x[1]}点</b></li>`).join('')}</ol>`;
 }
-const scoreBox = ()=>{const l=C.names.map((x,i)=>[x,scoreOf(i)]);return l.some(x=>x[1])?`<section class="info stylebox"><h2>通算得点</h2>${rank(l)}<div>${btn('reset','得点をリセット')}</div></section>`:''};
+const scoreBox = ()=>{const l=C.names.map((x,i)=>[x,scoreOf(i)]);return l.some(x=>x[1])?`<section class="info stylebox"><h2>通算得点</h2>${rank(l)}${N&&!isHost()?'':`<div>${btn('reset','得点をリセット')}</div>`}</section>`:''};
 const PT = {vil:'村人陣営の勝ち',wolf:'人狼陣営の勝ち',third:'第3陣営の勝ち',live:'生きて朝を迎えるたび',first:'最初に人狼に殺された人'};
 function vLresult(){
   const s=G.result, pt=i=>{const p=G.pts[i];return `${+p.sum}点（${[p.win&&`勝利${+p.win}`,p.live&&`生存${+p.live}`,p.first&&`最初の犠牲${+p.first}`].filter(Boolean).join('＋')||'加点なし'}）`};
